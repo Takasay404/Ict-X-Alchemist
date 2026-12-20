@@ -270,7 +270,12 @@
       }
     }
 
-    return pools.slice(-8);
+    const dedup = [];
+    for (const p of pools) {
+      if (dedup.some((d) => d.side === p.side && Math.abs(d.price - p.price) <= eqTol * 1.2)) continue;
+      dedup.push(p);
+    }
+    return dedup.slice(-5);
   }
 
   /**
@@ -804,11 +809,108 @@
     zones.sort((a, b) => b.strength - a.strength);
     const picked = [];
     for (const z of zones) {
-      if (picked.some((p) => Math.abs(p.price - z.price) < tol * 1.15)) continue;
+      if (picked.some((p) => Math.abs(p.price - z.price) < tol * 1.45)) continue;
       picked.push(z);
-      if (picked.length >= 6) break;
+      if (picked.length >= 4) break;
     }
     return picked.sort((a, b) => b.price - a.price);
+  }
+
+  /**
+   * Alchemist / Malaysian SNR (MSNR) Engine:
+   *  - QML (Quasimodo Level: Left Shoulder + Head + BOS)
+   *  - V / A-Shape (Sharp Reversal Key Levels)
+   *  - EG (High-Momentum Engulfing Candles)
+   */
+  function detectAlchemist(candles, swings, atr) {
+    if (!candles || candles.length < 20 || atr <= 0) {
+      return { qmls: [], vaShapes: [], engulfings: [] };
+    }
+
+    // 1. QML (Quasimodo Level)
+    const qmls = [];
+    const pivots = [
+      ...swings.highs.map((h) => ({ ...h, isHigh: true })),
+      ...swings.lows.map((l) => ({ ...l, isHigh: false })),
+    ].sort((a, b) => a.index - b.index);
+
+    for (let i = 0; i <= pivots.length - 4; i++) {
+      const p1 = pivots[i];
+      const p2 = pivots[i + 1];
+      const p3 = pivots[i + 2];
+      const p4 = pivots[i + 3];
+
+      // Bearish QML: Low -> High (LS) -> Lower Low -> Higher High (Head)
+      if (!p1.isHigh && p2.isHigh && !p3.isHigh && p4.isHigh) {
+        if (p3.price < p1.price && p4.price > p2.price) {
+          qmls.push({
+            direction: 'bearish',
+            price: p2.price,
+            lsIndex: p2.index,
+            headIndex: p4.index,
+            headPrice: p4.price,
+            label: 'QML-S',
+          });
+        }
+      }
+      // Bullish QML: High -> Low (LS) -> Higher High -> Lower Low (Head)
+      if (p1.isHigh && !p2.isHigh && p3.isHigh && !p4.isHigh) {
+        if (p3.price > p1.price && p4.price < p2.price) {
+          qmls.push({
+            direction: 'bullish',
+            price: p2.price,
+            lsIndex: p2.index,
+            headIndex: p4.index,
+            headPrice: p4.price,
+            label: 'QML-B',
+          });
+        }
+      }
+    }
+
+    // 2. V-Shape & A-Shape Sharp Turns
+    const vaShapes = [];
+    const minLeg = atr * 1.45;
+    for (const h of swings.highs.slice(-14)) {
+      const left = candles[Math.max(0, h.index - 3)];
+      const right = candles[Math.min(candles.length - 1, h.index + 3)];
+      if (h.price - left.low >= minLeg && h.price - right.low >= minLeg) {
+        vaShapes.push({ type: 'A', index: h.index, price: h.price });
+      }
+    }
+    for (const l of swings.lows.slice(-14)) {
+      const left = candles[Math.max(0, l.index - 3)];
+      const right = candles[Math.min(candles.length - 1, l.index + 3)];
+      if (left.high - l.price >= minLeg && right.high - l.price >= minLeg) {
+        vaShapes.push({ type: 'V', index: l.index, price: l.price });
+      }
+    }
+
+    // 3. Engulfing (EG)
+    const engulfings = [];
+    const start = Math.max(1, candles.length - 90);
+    for (let i = start; i < candles.length; i++) {
+      const prev = candles[i - 1];
+      const cur = candles[i];
+      const pTop = Math.max(prev.open, prev.close);
+      const pBot = Math.min(prev.open, prev.close);
+      const cTop = Math.max(cur.open, cur.close);
+      const cBot = Math.min(cur.open, cur.close);
+      const cBody = cTop - cBot;
+      if (cBody < atr * 0.65) continue;
+
+      if (prev.close < prev.open && cur.close > cur.open && cTop >= pTop && cBot <= pBot) {
+        engulfings.push({ direction: 'bullish', index: i, price: cur.low, label: '+EG' });
+      } else if (prev.close > prev.open && cur.close < cur.open && cTop >= pTop && cBot <= pBot) {
+        engulfings.push({ direction: 'bearish', index: i, price: cur.high, label: '-EG' });
+      }
+    }
+
+    return {
+      qmls: qmls.slice(-4),
+      vaShapes: vaShapes.slice(-8),
+      engulfings: engulfings.slice(-8),
+    };
   }
 
   /**
@@ -828,6 +930,7 @@
         structureEvents: [],
         msnr: [],
         snr: [],
+        alchemist: { qmls: [], vaShapes: [], engulfings: [] },
         liquidity: [],
         sweeps: [],
         fvgs: [],
@@ -843,6 +946,7 @@
     const struct = detectStructure(candles, swings, atr);
     const msnr = detectMSNRLevels(candles, swings, atr, freshMsnrOnly);
     const snr = detectSuperSNR(candles, swings, atr);
+    const alchemist = detectAlchemist(candles, swings, atr);
     const liquidity = detectLiquidity(candles, swings, atr);
     const sweeps = detectSweeps(candles, swings);
     const fvgs = detectFVGs(candles, atr, fvgMinAtr);
@@ -858,6 +962,7 @@
       structureEvents: struct.events,
       msnr,
       snr,
+      alchemist,
       liquidity,
       sweeps,
       fvgs,

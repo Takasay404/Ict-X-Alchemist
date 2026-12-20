@@ -464,7 +464,7 @@
         theme: 'dark',
         style: '1',
         locale: 'id',
-        toolbar_bg: '#0b0e14',
+        toolbar_bg: '#000000',
         enable_publishing: false,
         allow_symbol_change: true,
         hide_side_toolbar: true,
@@ -561,10 +561,11 @@
 
   // Quick Feature Presets (Semua / Fokus SNR / ICT / Polos)
   const LAYER_PRESETS = {
-    all: { snr: true, msnr: true, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
-    snr: { snr: true, msnr: true, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: true },
-    ict: { snr: false, msnr: false, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
-    clean: { snr: false, msnr: false, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: false },
+    all: { alchemist: true, snr: true, msnr: true, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
+    alchemist: { alchemist: true, snr: true, msnr: true, fvg: false, ob: false, structure: true, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: true },
+    snr: { alchemist: false, snr: true, msnr: true, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: true },
+    ict: { alchemist: false, snr: false, msnr: false, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
+    clean: { alchemist: false, snr: false, msnr: false, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: false },
   };
 
   if (presetGroup) {

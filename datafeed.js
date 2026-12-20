@@ -10,11 +10,10 @@
   'use strict';
 
   const SYMBOLS = [
+    { id: 'XAUUSD', label: 'XAU / USD (Gold Live)', source: 'forex', tdSymbol: 'XAU/USD', cbProduct: 'PAXG-USD', tvSymbol: 'OANDA:XAUUSD', decimals: 2, basePrice: 2670.00, vol: 0.0015 },
     { id: 'BTCUSDT', label: 'BTC / USD (Live)', source: 'crypto', cbProduct: 'BTC-USD', tvSymbol: 'BITSTAMP:BTCUSD', decimals: 2, basePrice: 96500, vol: 0.0028 },
     { id: 'ETHUSDT', label: 'ETH / USD (Live)', source: 'crypto', cbProduct: 'ETH-USD', tvSymbol: 'BITSTAMP:ETHUSD', decimals: 2, basePrice: 3420, vol: 0.0034 },
-    { id: 'PAXGUSDT', label: 'PAXG / USD (Gold)', source: 'crypto', cbProduct: 'PAXG-USD', tvSymbol: 'TVC:GOLD', decimals: 2, basePrice: 2740, vol: 0.0014 },
     { id: 'SOLUSDT', label: 'SOL / USD (Live)', source: 'crypto', cbProduct: 'SOL-USD', tvSymbol: 'COINBASE:SOLUSD', decimals: 2, basePrice: 218, vol: 0.0042 },
-    { id: 'XAUUSD', label: 'XAU / USD (Gold Forex)', source: 'forex', tdSymbol: 'XAU/USD', tvSymbol: 'OANDA:XAUUSD', decimals: 2, basePrice: 2738.50, vol: 0.0015 },
     { id: 'EURUSD', label: 'EUR / USD (Forex)', source: 'forex', tdSymbol: 'EUR/USD', tvSymbol: 'OANDA:EURUSD', decimals: 5, basePrice: 1.08420, vol: 0.0008 },
     { id: 'GBPUSD', label: 'GBP / USD (Forex)', source: 'forex', tdSymbol: 'GBP/USD', tvSymbol: 'OANDA:GBPUSD', decimals: 5, basePrice: 1.26840, vol: 0.0009 },
     { id: 'USDJPY', label: 'USD / JPY (Forex)', source: 'forex', tdSymbol: 'USD/JPY', tvSymbol: 'OANDA:USDJPY', decimals: 3, basePrice: 154.200, vol: 0.0010 },
@@ -120,6 +119,11 @@
           const ok = await this.tryConnectTwelveData(cfg.twelveDataKey.trim());
           if (ok) return;
         }
+        // Zero-key live gold sync via Coinbase PAXG-USD (tracks XAU/USD 1:1 troy oz)
+        if (this.symbolMeta.cbProduct) {
+          const cbOk = await this.tryConnectCoinbase('LIVE GOLD (PAXG)');
+          if (cbOk) return;
+        }
         this.startSimulated('SIM (Gunakan TV Live)');
         return;
       }
@@ -132,7 +136,7 @@
       await this.tryConnectBinance();
     }
 
-    async tryConnectCoinbase() {
+    async tryConnectCoinbase(liveLabel) {
       const product = this.symbolMeta.cbProduct;
       const gran = this.tfMeta.cbGran || 900;
       this.onStatus({ state: 'connecting', text: `Live ${product}...` });
@@ -181,14 +185,14 @@
 
         this.mode = 'coinbase';
         this.onHistory(this.candles, this.symbolMeta, this.tfMeta);
-        this.openCoinbaseWS(product);
+        this.openCoinbaseWS(product, liveLabel);
         return true;
       } catch (_) {
         return false;
       }
     }
 
-    openCoinbaseWS(product) {
+    openCoinbaseWS(product, liveLabel) {
       try {
         const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
         this.ws = ws;
@@ -198,7 +202,7 @@
             product_ids: [product],
             channels: ['ticker'],
           }));
-          this.onStatus({ state: 'live', text: 'LIVE COINBASE WS' });
+          this.onStatus({ state: 'live', text: liveLabel || 'LIVE COINBASE WS' });
         };
         ws.onmessage = (evt) => {
           try {
@@ -230,7 +234,7 @@
           }
         };
       } catch (_) {
-        this.onStatus({ state: 'live', text: 'LIVE COINBASE REST' });
+        this.onStatus({ state: 'live', text: liveLabel || 'LIVE COINBASE REST' });
       }
     }
 

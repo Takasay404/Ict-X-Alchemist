@@ -6,10 +6,10 @@
   'use strict';
 
   const COLORS = {
-    bg: '#0b0e14',
+    bg: '#000000',
     grid: 'rgba(148, 163, 184, 0.06)',
     axisText: '#7c8aa0',
-    axisBg: '#0d111a',
+    axisBg: '#050505',
     axisBorder: 'rgba(148, 163, 184, 0.12)',
     bull: '#22c55e',
     bear: '#ef4444',
@@ -45,6 +45,7 @@
       this.timezone = 'WIB'; // 'WIB' | 'UTC'
 
       this.layers = {
+        alchemist: true,
         snr: true,
         msnr: true,
         fvg: true,
@@ -652,7 +653,7 @@
           const label = isMSS ? `${ev.type} ${ev.direction === 'bullish' ? '↑' : '↓'}` : 'BOS';
           ctx.font = isMSS ? '700 10px monospace' : '600 9px monospace';
           const tw = ctx.measureText(label).width;
-          ctx.fillStyle = 'rgba(11, 14, 20, 0.85)';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
           ctx.fillRect(midX - tw / 2 - 3, y - (ev.direction === 'bullish' ? 14 : -2), tw + 6, 12);
           ctx.fillStyle = color;
           ctx.textAlign = 'center';
@@ -687,6 +688,61 @@
           ctx.font = '700 8.5px monospace';
           ctx.textAlign = 'center';
           ctx.fillText(sw.label, x, isBSL ? y - 4 : y + 10);
+        }
+      }
+
+      // 10b. Alchemist Pattern Layer (QML + V/A-Shape + Engulfing EG)
+      if (this.layers.alchemist && this.analysis && this.analysis.alchemist) {
+        const alc = this.analysis.alchemist;
+
+        // QML lines
+        for (const q of alc.qmls || []) {
+          const y = yForPrice(q.price);
+          if (y < plotT || y > plotB) continue;
+          const x1 = Math.max(plotL, xForIndex(q.lsIndex));
+          const isBull = q.direction === 'bullish';
+          const color = isBull ? '#2dd4bf' : '#e879f9';
+
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([7, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, y);
+          ctx.lineTo(plotR, y);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+          ctx.fillRect(x1 + 2, y - (isBull ? -2 : 13), 40, 11);
+          ctx.fillStyle = color;
+          ctx.font = '800 9px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(q.label, x1 + 4, isBull ? y + 10 : y - 4);
+        }
+
+        // V / A Sharp Turn Markers
+        for (const va of alc.vaShapes || []) {
+          if (va.index < vStart || va.index > vEnd) continue;
+          const x = xForIndex(va.index);
+          const isA = va.type === 'A';
+          const y = yForPrice(va.price) + (isA ? -12 : 16);
+          ctx.fillStyle = isA ? '#fb7185' : '#34d399';
+          ctx.font = '900 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(va.type, x, y);
+        }
+
+        // Engulfing (+EG / -EG)
+        for (const eg of alc.engulfings || []) {
+          if (eg.index < vStart || eg.index > vEnd) continue;
+          const x = xForIndex(eg.index);
+          const isBull = eg.direction === 'bullish';
+          const y = yForPrice(eg.price) + (isBull ? 22 : -18);
+          ctx.fillStyle = isBull ? '#4ade80' : '#f472b6';
+          ctx.font = '700 8.5px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(eg.label, x, y);
         }
       }
 

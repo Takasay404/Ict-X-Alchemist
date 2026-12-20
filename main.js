@@ -29,7 +29,7 @@ async function createWindow() {
     height: 860,
     minWidth: 1024,
     minHeight: 640,
-    backgroundColor: '#070a0f',
+    backgroundColor: '#000000',
     title: 'ICT x Alchemist — AI Ultra Chart',
     autoHideMenuBar: true,
     webPreferences: {

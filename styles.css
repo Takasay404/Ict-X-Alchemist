@@ -1,7 +1,7 @@
 :root {
-  --bg: #070a0f;
-  --panel: #0f141d;
-  --panel-alt: #141b27;
+  --bg: #000000;
+  --panel: #050505;
+  --panel-alt: #0b0b0b;
   --border: rgba(148, 163, 184, 0.14);
   --text: #e2e8f0;
   --muted: #7c8aa0;
@@ -190,7 +190,7 @@ select {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background: #0b0f17;
+  background: #000000;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
   flex-shrink: 0;
@@ -263,7 +263,7 @@ select {
   flex: 1;
   position: relative;
   min-width: 0;
-  background: #0b0e14;
+  background: #000000;
 }
 
 .canvas-wrap {
@@ -287,7 +287,7 @@ select {
   pointer-events: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
-  background: rgba(11, 14, 20, 0.72);
+  background: rgba(0, 0, 0, 0.85);
   padding: 4px 9px;
   border-radius: 6px;
   border: 1px solid rgba(148, 163, 184, 0.14);
@@ -427,7 +427,7 @@ select {
 }
 
 .price-grid div, .story-grid div, .risk-results div {
-  background: rgba(7, 10, 15, 0.5);
+  background: rgba(0, 0, 0, 0.7);
   border: 1px solid rgba(148, 163, 184, 0.08);
   border-radius: 5px;
   padding: 4px 6px;
@@ -547,7 +547,7 @@ select {
   font-family: ui-monospace, monospace;
   font-size: 10px;
   color: #cbd5e1;
-  background: rgba(7, 10, 15, 0.5);
+  background: rgba(0, 0, 0, 0.7);
   border-left: 2px solid var(--accent);
   padding: 4px 6px;
   border-radius: 3px;
@@ -589,7 +589,7 @@ select {
   display: flex;
   flex-direction: row;
   gap: 2px;
-  background: #05070b;
+  background: #000000;
 }
 
 .chart-pane {
@@ -597,7 +597,7 @@ select {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: #0b0e14;
+  background: #000000;
 }
 
 .htf-pane {
@@ -899,7 +899,7 @@ select {
 .ai-ask-row input {
   flex: 1;
   min-width: 0;
-  background: rgba(7, 10, 15, 0.72);
+  background: rgba(0, 0, 0, 0.85);
   color: var(--text);
   border: 1px solid rgba(168, 85, 247, 0.35);
   border-radius: 5px;
@@ -926,7 +926,7 @@ select {
   margin-top: 7px;
   padding: 7px 8px;
   border-radius: 6px;
-  background: rgba(7, 10, 15, 0.75);
+  background: rgba(0, 0, 0, 0.88);
   border: 1px solid rgba(56, 189, 248, 0.25);
   font-size: 10.5px;
   line-height: 1.48;
@@ -1128,7 +1128,7 @@ canvas {
   gap: 8px;
   padding: 4px 7px;
   border-radius: 6px;
-  background: rgba(7, 10, 15, 0.55);
+  background: rgba(0, 0, 0, 0.75);
   border-left: 3px solid var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
