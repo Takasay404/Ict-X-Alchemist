@@ -792,6 +792,28 @@
           ctx.fillStyle = '#86efac';
           ctx.fillText(`TP1 1:2`, sx1 + 4, setup.action === 'BUY' ? yTP1 - 3 : yTP1 + 10);
           ctx.fillText(`TP2 (${setup.rr2.toFixed(1)}R)`, sx1 + 4, setup.action === 'BUY' ? yTP2 - 3 : yTP2 + 10);
+
+          // Crisp ICT x Alchemist BUY/SELL arrow pill near latest candle
+          const sigLast = this.candles[total - 1];
+          const xSig = Math.min(plotR - 36, Math.max(plotL + 36, xForIndex(total - 1)));
+          const isBuySig = setup.action === 'BUY';
+          const ySig = isBuySig
+            ? Math.min(plotB - 14, yForPrice(sigLast.low) + 20)
+            : Math.max(plotT + 14, yForPrice(sigLast.high) - 20);
+          const pillText = `${isBuySig ? '▲ BUY' : '▼ SELL'} ${setup.score}%`;
+          ctx.font = '800 10px monospace';
+          const tw = ctx.measureText(pillText).width;
+          const pw = tw + 12;
+          const ph = 18;
+          ctx.fillStyle = isBuySig ? 'rgba(22, 163, 74, 0.92)' : 'rgba(220, 38, 38, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(xSig - pw / 2, ySig - ph / 2, pw, ph, 5) : ctx.rect(xSig - pw / 2, ySig - ph / 2, pw, ph);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pillText, xSig, ySig + 0.5);
+          ctx.textBaseline = 'alphabetic';
         }
       }
 

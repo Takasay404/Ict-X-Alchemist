@@ -73,7 +73,12 @@
   const riskPctInput = document.getElementById('riskPctInput');
   const riskUsd = document.getElementById('riskUsd');
   const posSize = document.getElementById('posSize');
+  const profitTp1 = document.getElementById('profitTp1');
   const profitTp2 = document.getElementById('profitTp2');
+  const lotUnitTag = document.getElementById('lotUnitTag');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsModal = document.getElementById('settingsModal');
+  const closeSettingsBtn = document.getElementById('closeSettingsBtn');
   const eventLogEl = document.getElementById('eventLog');
 
   // AI Ultra DOM
@@ -197,8 +202,20 @@
       return;
     }
 
-    const units = riskMoney / setup.risk;
-    posSize.textContent = units >= 100 ? units.toFixed(0) : units.toFixed(units >= 1 ? 2 : 4);
+    const rawUnits = riskMoney / setup.risk;
+    if (currentMeta.id === 'XAUUSD') {
+      const lots = rawUnits / (currentMeta.contractSize || 100);
+      posSize.textContent = `${lots.toFixed(2)} lot`;
+      if (lotUnitTag) lotUnitTag.textContent = '100 oz/lot';
+    } else if (currentMeta.source === 'forex' && currentMeta.id !== 'NAS100') {
+      const lots = rawUnits / 100000;
+      posSize.textContent = `${lots.toFixed(2)} lot`;
+      if (lotUnitTag) lotUnitTag.textContent = '100K/lot';
+    } else {
+      posSize.textContent = rawUnits >= 100 ? rawUnits.toFixed(0) : rawUnits.toFixed(rawUnits >= 1 ? 2 : 4);
+      if (lotUnitTag) lotUnitTag.textContent = 'Unit';
+    }
+    if (profitTp1) profitTp1.textContent = `+$${(riskMoney * (setup.rr1 || 2)).toFixed(2)}`;
     profitTp2.textContent = `+$${(riskMoney * setup.rr2).toFixed(2)}`;
   }
 
@@ -536,7 +553,18 @@
     connectorModal.classList.add('hidden');
   }
 
-  connectorBtn.addEventListener('click', openConnectorModal);
+  if (settingsBtn && settingsModal) {
+    settingsBtn.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+    closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) settingsModal.classList.add('hidden');
+    });
+  }
+
+  connectorBtn.addEventListener('click', () => {
+    if (settingsModal) settingsModal.classList.add('hidden');
+    openConnectorModal();
+  });
   closeModalBtn.addEventListener('click', closeConnectorModal);
   connectorModal.addEventListener('click', (e) => {
     if (e.target === connectorModal) closeConnectorModal();
@@ -695,6 +723,7 @@
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.key === 'Escape') {
+      if (settingsModal) settingsModal.classList.add('hidden');
       closeConnectorModal();
       closeAiModal();
     }

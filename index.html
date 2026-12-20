@@ -37,33 +37,28 @@
   </div>
 
   <div class="app-shell hidden" id="appShell">
-    <!-- Top Toolbar -->
+    <!-- Clean Top Toolbar -->
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <h1>ICT × ALCHEMIST</h1>
-        <span class="badge-sub">LIVE</span>
-        <span class="badge-brand">TAKASAY</span>
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <h1>ICT × ALCHEMIST</h1>
+          <span class="badge-brand">TAKASAY</span>
+        </div>
+        <div class="brand-actions">
+          <div class="feed-badge" id="feedBadge">
+            <span class="feed-dot"></span>
+            <span id="feedText">Memulai...</span>
+          </div>
+          <button id="settingsBtn" class="btn-chip settings-icon-btn" title="Pengaturan & Akun" aria-label="Pengaturan">⚙</button>
+        </div>
       </div>
 
       <div class="control-group">
         <select id="symbolSelect" aria-label="Pilih Pair"></select>
         <div class="tf-group" id="tfGroup"></div>
         <button id="tvToggle" class="btn-chip tv-btn" title="Ganti ke grafik Live TradingView">TV Live</button>
-        <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe (H1 + M15 berdampingan)">MTF: H1+M15</button>
-      </div>
-
-      <div class="status-group">
-        <button id="connectorBtn" class="btn-chip" title="Atur API Key Twelve Data / TradingView Webhook">API / Webhook</button>
-        <button id="tzToggle" class="btn-chip" title="Ganti Zona Waktu">WIB (UTC+7)</button>
-        <button id="soundToggle" class="btn-chip" title="Notifikasi Suara Setup">Suara: OFF</button>
-        <button id="resetViewBtn" class="btn-chip" title="Reset Zoom (R)">Reset</button>
-        <span class="user-tag hidden" id="authUserTag"></span>
-        <button id="logoutBtn" class="btn-chip logout-btn" title="Keluar akun">Logout</button>
-        <div class="feed-badge" id="feedBadge">
-          <span class="feed-dot"></span>
-          <span id="feedText">Memulai...</span>
-        </div>
+        <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe (H1 + M15 berdampingan)">MTF</button>
       </div>
     </header>
 
@@ -89,10 +84,7 @@
       <button class="layer-btn active" data-layer="killzones"><span class="swatch" style="background:#a855f7"></span>Killzones</button>
       <button class="layer-btn active" data-layer="setupBox"><span class="swatch" style="background:#e2e8f0"></span>Setup Box</button>
 
-      <div class="tuning-inline">
-        <label>Swing <input type="number" id="swingLenInput" min="2" max="8" value="3" /></label>
-        <label><input type="checkbox" id="freshMsnrInput" /> Fresh MSNR</label>
-      </div>
+
     </nav>
 
     <!-- Main Content -->
@@ -161,21 +153,10 @@
           <div class="ai-cloud-resp hidden" id="aiCloudResp"></div>
         </div>
 
-        <!-- Super-Accurate SNR Panel -->
-        <div class="panel-card snr-card">
-          <div class="card-head">
-            <span>ZONA SNR AKURAT (RBS / SBR)</span>
-            <span class="score-pill" id="snrCount">0 Zona</span>
-          </div>
-          <ul class="snr-list" id="snrList">
-            <li class="snr-empty">Menunggu kalkulasi zona SNR...</li>
-          </ul>
-        </div>
-
-        <!-- Signal Card -->
+        <!-- Signal Card (ICT x Alchemist Combined) -->
         <div class="panel-card signal-card" id="signalCard">
           <div class="card-head">
-            <span>SINYAL SETUP</span>
+            <span>SINYAL BUY/SELL (ICT × ALCHEMIST)</span>
             <span class="score-pill" id="signalScore">0%</span>
           </div>
           <div class="signal-row">
@@ -193,6 +174,35 @@
           </div>
         </div>
 
+        <!-- Risk & Lot Calculator -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span>KALKULATOR LOT & RISIKO</span>
+            <span class="score-pill" id="lotUnitTag">Auto</span>
+          </div>
+          <div class="risk-inputs">
+            <label>Saldo ($) <input type="number" id="balInput" value="1000" min="10" step="50" /></label>
+            <label>Risk (%) <input type="number" id="riskPctInput" value="1" min="0.1" max="10" step="0.1" /></label>
+          </div>
+          <div class="risk-results risk-results-4">
+            <div><small>Risiko ($)</small><strong id="riskUsd">$10.00</strong></div>
+            <div><small>Est. Lot / Unit</small><strong id="posSize">—</strong></div>
+            <div><small>Potensi TP1</small><strong class="text-bull" id="profitTp1">—</strong></div>
+            <div><small>Potensi TP2</small><strong class="text-bull" id="profitTp2">—</strong></div>
+          </div>
+        </div>
+
+        <!-- Super-Accurate SNR Panel -->
+        <div class="panel-card snr-card">
+          <div class="card-head">
+            <span>ZONA SNR AKURAT (RBS / SBR)</span>
+            <span class="score-pill" id="snrCount">0 Zona</span>
+          </div>
+          <ul class="snr-list" id="snrList">
+            <li class="snr-empty">Menunggu kalkulasi zona SNR...</li>
+          </ul>
+        </div>
+
         <!-- Storyline Card -->
         <div class="panel-card">
           <div class="card-head">
@@ -208,27 +218,13 @@
           <p class="story-summary" id="stSummary">Menunggu data candle...</p>
         </div>
 
-        <!-- 8-Point Auto Checklist -->
+        <!-- 10-Point Combined Checklist -->
         <div class="panel-card">
           <div class="card-head">
-            <span>CHECKLIST PRE-TRADE</span>
-            <span id="checkCount">0/8</span>
+            <span>CHECKLIST ICT × ALCHEMIST</span>
+            <span id="checkCount">0/10</span>
           </div>
           <ul class="checklist" id="checklistEl"></ul>
-        </div>
-
-        <!-- Risk Calculator -->
-        <div class="panel-card">
-          <div class="card-head"><span>KALKULATOR RISIKO</span></div>
-          <div class="risk-inputs">
-            <label>Saldo ($) <input type="number" id="balInput" value="1000" min="10" step="50" /></label>
-            <label>Risk (%) <input type="number" id="riskPctInput" value="1" min="0.1" max="10" step="0.1" /></label>
-          </div>
-          <div class="risk-results">
-            <div><small>Risiko ($)</small><strong id="riskUsd">$10.00</strong></div>
-            <div><small>Ukuran Posisi</small><strong id="posSize">—</strong></div>
-            <div><small>Potensi TP2</small><strong class="text-bull" id="profitTp2">—</strong></div>
-          </div>
         </div>
 
         <!-- Live Event Log -->
@@ -238,6 +234,34 @@
         </div>
       </aside>
     </main>
+  </div>
+
+  <!-- Clean Settings Drawer / Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-box settings-box">
+      <div class="modal-head">
+        <h2>⚙ Pengaturan & Akun</h2>
+        <button class="modal-close" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-grid">
+          <button id="connectorBtn" class="btn-chip settings-btn" title="Atur API Key Twelve Data / TradingView Webhook">API / Webhook</button>
+          <button id="tzToggle" class="btn-chip settings-btn" title="Ganti Zona Waktu">WIB (UTC+7)</button>
+          <button id="soundToggle" class="btn-chip settings-btn" title="Notifikasi Suara Setup">Suara: OFF</button>
+          <button id="resetViewBtn" class="btn-chip settings-btn" title="Reset Zoom (R)">Reset Zoom</button>
+        </div>
+        <hr class="modal-sep" />
+        <div class="settings-tuning">
+          <label>Swing Length <input type="number" id="swingLenInput" min="2" max="8" value="3" /></label>
+          <label class="checkbox-row"><input type="checkbox" id="freshMsnrInput" /> <span>Fresh MSNR saja</span></label>
+        </div>
+        <hr class="modal-sep" />
+        <div class="settings-account">
+          <span class="user-tag hidden" id="authUserTag"></span>
+          <button id="logoutBtn" class="btn-chip logout-btn" title="Keluar akun">Logout</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Connector Modal (Twelve Data API Key & TradingView Webhook) -->

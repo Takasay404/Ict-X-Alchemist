@@ -547,7 +547,7 @@
     const last = candles[candles.length - 1];
     if (!last) return null;
     const price = last.close;
-    const { trend, structureEvents, msnr, liquidity, sweeps, fvgs, obs, range, currentKillzone } = analysis;
+    const { trend, structureEvents, msnr, liquidity, sweeps, fvgs, obs, range, currentKillzone, alchemist } = analysis;
 
     const recentSweep = sweeps[sweeps.length - 1] || null;
     const sweepIsFresh = recentSweep && candles.length - 1 - recentSweep.index <= 22;
@@ -595,16 +595,30 @@
     const inKillzone = Boolean(currentKillzone && currentKillzone.id !== 'asian');
     const hasPOI = Boolean(nearMSNR || targetOB || targetFVG);
 
-    // 8-Point ICT x Alchemist Checklist
+    // Alchemist pattern fusion (QML / V-A Shape / Engulfing)
+    const alc = alchemist || { qmls: [], vaShapes: [], engulfings: [] };
+    const wantDir = wantBull ? 'bullish' : 'bearish';
+    const matchQML = [...alc.qmls].reverse().find((q) => q.direction === wantDir && candles.length - 1 - q.headIndex <= 70) || null;
+    const matchVA = [...alc.vaShapes].reverse().find((v) => (wantBull ? v.type === 'V' : v.type === 'A') && candles.length - 1 - v.index <= 45) || null;
+    const matchEG = [...alc.engulfings].reverse().find((e) => e.direction === wantDir && candles.length - 1 - e.index <= 25) || null;
+    const alchemistTags = [];
+    if (matchQML) alchemistTags.push(matchQML.label);
+    if (matchVA) alchemistTags.push(`${matchVA.type}-Shape`);
+    if (matchEG) alchemistTags.push(matchEG.label);
+    const alchemistTag = alchemistTags.length ? alchemistTags.join(' + ') : '—';
+
+    // 10-Point Combined ICT x Alchemist Checklist
     const checklist = [
-      { id: 'bias', label: 'Bias & DOL HTF jelas', ok: trend !== 'neutral' && Boolean(dolPool || opposingMSNR) },
-      { id: 'poi', label: 'Di POI Alchemist (MSNR / OB / FVG)', ok: hasPOI },
-      { id: 'zone', label: wantBull ? 'Harga di zona Discount (< 50%)' : 'Harga di zona Premium (> 50%)', ok: zoneAligned },
+      { id: 'bias', label: 'Bias & DOL jelas (ICT)', ok: trend !== 'neutral' && Boolean(dolPool || opposingMSNR) },
+      { id: 'poi', label: 'Di POI (MSNR / OB / FVG)', ok: hasPOI },
+      { id: 'zone', label: wantBull ? 'Zona Discount (< 50%)' : 'Zona Premium (> 50%)', ok: zoneAligned },
       { id: 'kz', label: 'Sesi aktif / Killzone', ok: inKillzone },
       { id: 'sweep', label: wantBull ? 'Sweep SSL (Stop Hunt)' : 'Sweep BSL (Stop Hunt)', ok: sweepAligned },
       { id: 'mss', label: 'Konfirmasi MSS / BOS', ok: mssAligned },
-      { id: 'disp', label: 'Displacement + FVG terbentuk', ok: hasDisplacement && Boolean(targetFVG) },
-      { id: 'rr', label: 'Target R:R ≥ 1:2 tersedia', ok: true }, // recalculated below
+      { id: 'disp', label: 'Displacement + FVG', ok: hasDisplacement && Boolean(targetFVG) },
+      { id: 'rr', label: 'Target R:R ≥ 1:2', ok: true }, // recalculated below
+      { id: 'qml_va', label: wantBull ? 'Alchemist: QML-B / V-Shape' : 'Alchemist: QML-S / A-Shape', ok: Boolean(matchQML || matchVA) },
+      { id: 'eg', label: wantBull ? 'Alchemist: Engulfing +EG' : 'Alchemist: Engulfing -EG', ok: Boolean(matchEG) },
     ];
 
     // Calculate Entry / SL / TP1 / TP2
@@ -645,7 +659,7 @@
     const score = Math.round((passed / checklist.length) * 100);
 
     let action = 'WAIT';
-    if (direction !== 'WAIT' && passed >= 5) {
+    if (direction !== 'WAIT' && (passed >= 6 || (passed >= 5 && (matchQML || matchEG)))) {
       action = direction;
     }
 
@@ -685,7 +699,8 @@
       endIndex: candles.length + 14,
       checklist,
       storyline,
-      poiLabel: targetFVG ? 'FVG CE (50%)' : targetOB ? 'Order Block Mid' : nearMSNR ? `MSNR ${nearMSNR.kind}` : 'Market Price',
+      alchemistTag,
+      poiLabel: (targetFVG ? 'FVG CE' : targetOB ? 'OB Mid' : nearMSNR ? `MSNR ${nearMSNR.kind}` : 'Market') + (alchemistTags.length ? ` · ${alchemistTag}` : ''),
     };
   }
 

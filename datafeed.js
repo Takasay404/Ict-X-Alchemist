@@ -10,10 +10,10 @@
   'use strict';
 
   const SYMBOLS = [
-    { id: 'XAUUSD', label: 'XAU / USD (Gold Live)', source: 'forex', tdSymbol: 'XAU/USD', cbProduct: 'PAXG-USD', tvSymbol: 'OANDA:XAUUSD', decimals: 2, basePrice: 2670.00, vol: 0.0015 },
-    { id: 'BTCUSDT', label: 'BTC / USD (Live)', source: 'crypto', cbProduct: 'BTC-USD', tvSymbol: 'BITSTAMP:BTCUSD', decimals: 2, basePrice: 96500, vol: 0.0028 },
-    { id: 'ETHUSDT', label: 'ETH / USD (Live)', source: 'crypto', cbProduct: 'ETH-USD', tvSymbol: 'BITSTAMP:ETHUSD', decimals: 2, basePrice: 3420, vol: 0.0034 },
-    { id: 'SOLUSDT', label: 'SOL / USD (Live)', source: 'crypto', cbProduct: 'SOL-USD', tvSymbol: 'COINBASE:SOLUSD', decimals: 2, basePrice: 218, vol: 0.0042 },
+    { id: 'XAUUSD', label: 'XAU / USD (Gold Live)', source: 'forex', tdSymbol: 'XAU/USD', cbProduct: 'PAXG-USD', binSymbol: 'PAXGUSDT', ccFsym: 'PAXG', tvSymbol: 'OANDA:XAUUSD', decimals: 2, basePrice: 2670.00, vol: 0.0015, contractSize: 100 },
+    { id: 'BTCUSDT', label: 'BTC / USD (Live)', source: 'crypto', cbProduct: 'BTC-USD', binSymbol: 'BTCUSDT', ccFsym: 'BTC', tvSymbol: 'BITSTAMP:BTCUSD', decimals: 2, basePrice: 96500, vol: 0.0028 },
+    { id: 'ETHUSDT', label: 'ETH / USD (Live)', source: 'crypto', cbProduct: 'ETH-USD', binSymbol: 'ETHUSDT', ccFsym: 'ETH', tvSymbol: 'BITSTAMP:ETHUSD', decimals: 2, basePrice: 3420, vol: 0.0034 },
+    { id: 'SOLUSDT', label: 'SOL / USD (Live)', source: 'crypto', cbProduct: 'SOL-USD', binSymbol: 'SOLUSDT', ccFsym: 'SOL', tvSymbol: 'COINBASE:SOLUSD', decimals: 2, basePrice: 218, vol: 0.0042 },
     { id: 'EURUSD', label: 'EUR / USD (Forex)', source: 'forex', tdSymbol: 'EUR/USD', tvSymbol: 'OANDA:EURUSD', decimals: 5, basePrice: 1.08420, vol: 0.0008 },
     { id: 'GBPUSD', label: 'GBP / USD (Forex)', source: 'forex', tdSymbol: 'GBP/USD', tvSymbol: 'OANDA:GBPUSD', decimals: 5, basePrice: 1.26840, vol: 0.0009 },
     { id: 'USDJPY', label: 'USD / JPY (Forex)', source: 'forex', tdSymbol: 'USD/JPY', tvSymbol: 'OANDA:USDJPY', decimals: 3, basePrice: 154.200, vol: 0.0010 },
@@ -119,19 +119,35 @@
           const ok = await this.tryConnectTwelveData(cfg.twelveDataKey.trim());
           if (ok) return;
         }
-        // Zero-key live gold sync via Coinbase PAXG-USD (tracks XAU/USD 1:1 troy oz)
+        // Zero-key multi-provider live gold sync (iOS Safari friendly)
         if (this.symbolMeta.cbProduct) {
           const cbOk = await this.tryConnectCoinbase('LIVE GOLD (PAXG)');
           if (cbOk) return;
+        }
+        if (this.symbolMeta.binSymbol) {
+          const binOk = await this.tryConnectBinanceMirror(this.symbolMeta.binSymbol, 'LIVE GOLD (BIN)');
+          if (binOk) return;
+        }
+        if (this.symbolMeta.ccFsym) {
+          const ccOk = await this.tryConnectCryptoCompare(this.symbolMeta.ccFsym, 'LIVE GOLD (CC)');
+          if (ccOk) return;
         }
         this.startSimulated('SIM (Gunakan TV Live)');
         return;
       }
 
-      // 3) Live Crypto: Coinbase Exchange (not blocked in Indonesia), fallback Binance -> Sim
+      // 3) Live Crypto: Coinbase -> Binance Data Mirror -> CryptoCompare -> Binance -> Sim
       if (this.symbolMeta.cbProduct) {
         const cbOk = await this.tryConnectCoinbase();
         if (cbOk) return;
+      }
+      if (this.symbolMeta.binSymbol) {
+        const binOk = await this.tryConnectBinanceMirror(this.symbolMeta.binSymbol);
+        if (binOk) return;
+      }
+      if (this.symbolMeta.ccFsym) {
+        const ccOk = await this.tryConnectCryptoCompare(this.symbolMeta.ccFsym);
+        if (ccOk) return;
       }
       await this.tryConnectBinance();
     }
@@ -142,7 +158,7 @@
       this.onStatus({ state: 'connecting', text: `Live ${product}...` });
       try {
         this.abortCtrl = new AbortController();
-        const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 6000);
+        const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/candles?granularity=${gran}`;
         const res = await fetch(url, { signal: this.abortCtrl.signal });
         clearTimeout(timeoutId);
@@ -229,12 +245,123 @@
           } catch (_) {}
         };
         ws.onclose = () => {
-          if (this.ws === ws && this.mode === 'coinbase') {
-            this.onStatus({ state: 'warn', text: 'CB WS terputus' });
+          if (this.ws === ws && this.mode === 'coinbase' && !this.pollTimer) {
+            this.startPricePoll(
+              `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/ticker`,
+              (d) => parseFloat(d.price),
+              liveLabel || 'LIVE CB REST',
+              5000
+            );
           }
         };
       } catch (_) {
         this.onStatus({ state: 'live', text: liveLabel || 'LIVE COINBASE REST' });
+      }
+    }
+
+    startPricePoll(url, extractPrice, label, intervalMs = 5000) {
+      if (this.pollTimer) clearInterval(this.pollTimer);
+      this.onStatus({ state: 'live', text: label });
+      const tick = async () => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const data = await res.json();
+          const p = extractPrice(data);
+          if (!isFinite(p) || p <= 0) return;
+          const ts = Math.floor(Date.now() / 1000);
+          const bucket = Math.floor(ts / this.tfMeta.sec) * this.tfMeta.sec;
+          const last = this.candles[this.candles.length - 1];
+          if (!last || bucket > last.time) {
+            this.applyTick({ time: bucket, open: p, high: p, low: p, close: p, volume: 0 });
+          } else {
+            this.applyTick({
+              time: last.time,
+              open: last.open,
+              high: Math.max(last.high, p),
+              low: Math.min(last.low, p),
+              close: p,
+              volume: last.volume,
+            });
+          }
+        } catch (_) {}
+      };
+      this.pollTimer = setInterval(tick, intervalMs);
+    }
+
+    async tryConnectBinanceMirror(symbol, liveLabel) {
+      this.onStatus({ state: 'connecting', text: `Live ${symbol}...` });
+      try {
+        this.abortCtrl = new AbortController();
+        const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
+        const url = `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(this.tfMeta.id)}&limit=260`;
+        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        if (!Array.isArray(raw) || raw.length < 10) throw new Error('Insufficient data');
+        this.candles = raw.map((k) => ({
+          time: Math.floor(k[0] / 1000),
+          open: parseFloat(k[1]),
+          high: parseFloat(k[2]),
+          low: parseFloat(k[3]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5]) || 0,
+        }));
+        this.mode = 'binance-vision';
+        this.onHistory(this.candles, this.symbolMeta, this.tfMeta);
+        this.startPricePoll(
+          `https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`,
+          (d) => parseFloat(d.price),
+          liveLabel || 'LIVE BINANCE DATA',
+          4000
+        );
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async tryConnectCryptoCompare(fsym, liveLabel) {
+      this.onStatus({ state: 'connecting', text: `Live ${fsym}/USD...` });
+      try {
+        this.abortCtrl = new AbortController();
+        const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
+        let endpoint = 'histominute';
+        let agg = 15;
+        if (this.tfMeta.id === '1m') { endpoint = 'histominute'; agg = 1; }
+        else if (this.tfMeta.id === '3m') { endpoint = 'histominute'; agg = 3; }
+        else if (this.tfMeta.id === '5m') { endpoint = 'histominute'; agg = 5; }
+        else if (this.tfMeta.id === '15m') { endpoint = 'histominute'; agg = 15; }
+        else if (this.tfMeta.id === '1h') { endpoint = 'histohour'; agg = 1; }
+        else if (this.tfMeta.id === '4h') { endpoint = 'histohour'; agg = 4; }
+        else if (this.tfMeta.id === '1d') { endpoint = 'histoday'; agg = 1; }
+        const url = `https://min-api.cryptocompare.com/data/v2/${endpoint}?fsym=${encodeURIComponent(fsym)}&tsym=USD&limit=200&aggregate=${agg}`;
+        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const arr = json && json.Data && json.Data.Data;
+        if (!Array.isArray(arr) || arr.length < 10) throw new Error('Insufficient data');
+        this.candles = arr.map((k) => ({
+          time: Number(k.time),
+          open: parseFloat(k.open),
+          high: parseFloat(k.high),
+          low: parseFloat(k.low),
+          close: parseFloat(k.close),
+          volume: parseFloat(k.volumeto) || 0,
+        }));
+        this.mode = 'cryptocompare';
+        this.onHistory(this.candles, this.symbolMeta, this.tfMeta);
+        this.startPricePoll(
+          `https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(fsym)}&tsyms=USD`,
+          (d) => parseFloat(d.USD),
+          liveLabel || 'LIVE CC REST',
+          5000
+        );
+        return true;
+      } catch (_) {
+        return false;
       }
     }
 
