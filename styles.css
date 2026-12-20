@@ -935,3 +935,102 @@ select {
   max-height: 170px;
   overflow-y: auto;
 }
+
+/* --- TradingView Live Pane & Android Mobile Polish --- */
+.tv-btn.on {
+  border-color: #38bdf8;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.tv-pane {
+  width: 100%;
+  height: 100%;
+}
+
+.tv-widget-container {
+  width: 100%;
+  height: 100%;
+}
+
+canvas {
+  touch-action: none;
+}
+
+@media (max-width: 960px) {
+  html, body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+  }
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand h1 {
+    font-size: 13px;
+  }
+  .control-group {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .control-group select {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .tf-group {
+    flex: 1 1 auto;
+    overflow-x: auto;
+  }
+  .tf-btn {
+    padding: 5px 8px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .status-group {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .status-group .btn-chip,
+  .status-group .feed-badge {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .layer-bar {
+    padding: 5px 8px;
+  }
+  .workspace {
+    flex: none;
+    flex-direction: column;
+  }
+  .chart-stage {
+    height: 60vh;
+    min-height: 360px;
+    max-height: 540px;
+  }
+  .ohlc-hud {
+    top: 4px;
+    left: 6px;
+    right: 72px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 9.5px;
+    padding: 3px 6px;
+  }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    overflow-y: visible;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding-bottom: 28px;
+  }
+}

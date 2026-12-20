@@ -10,24 +10,24 @@
   'use strict';
 
   const SYMBOLS = [
-    { id: 'BTCUSDT', label: 'BTC / USDT (Live Binance)', source: 'binance', decimals: 2, basePrice: 96500, vol: 0.0028 },
-    { id: 'ETHUSDT', label: 'ETH / USDT (Live Binance)', source: 'binance', decimals: 2, basePrice: 3420, vol: 0.0034 },
-    { id: 'PAXGUSDT', label: 'PAXG / USDT (Gold Live)', source: 'binance', decimals: 2, basePrice: 2740, vol: 0.0014 },
-    { id: 'SOLUSDT', label: 'SOL / USDT (Live Binance)', source: 'binance', decimals: 2, basePrice: 218, vol: 0.0042 },
-    { id: 'XAUUSD', label: 'XAU / USD (Gold Forex)', source: 'forex', tdSymbol: 'XAU/USD', decimals: 2, basePrice: 2738.50, vol: 0.0015 },
-    { id: 'EURUSD', label: 'EUR / USD (Forex)', source: 'forex', tdSymbol: 'EUR/USD', decimals: 5, basePrice: 1.08420, vol: 0.0008 },
-    { id: 'GBPUSD', label: 'GBP / USD (Forex)', source: 'forex', tdSymbol: 'GBP/USD', decimals: 5, basePrice: 1.26840, vol: 0.0009 },
-    { id: 'USDJPY', label: 'USD / JPY (Forex)', source: 'forex', tdSymbol: 'USD/JPY', decimals: 3, basePrice: 154.200, vol: 0.0010 },
-    { id: 'NAS100', label: 'NAS100 / NDX (Index)', source: 'forex', tdSymbol: 'NDX', decimals: 1, basePrice: 21450.0, vol: 0.0018 },
+    { id: 'BTCUSDT', label: 'BTC / USD (Live)', source: 'crypto', cbProduct: 'BTC-USD', tvSymbol: 'BITSTAMP:BTCUSD', decimals: 2, basePrice: 96500, vol: 0.0028 },
+    { id: 'ETHUSDT', label: 'ETH / USD (Live)', source: 'crypto', cbProduct: 'ETH-USD', tvSymbol: 'BITSTAMP:ETHUSD', decimals: 2, basePrice: 3420, vol: 0.0034 },
+    { id: 'PAXGUSDT', label: 'PAXG / USD (Gold)', source: 'crypto', cbProduct: 'PAXG-USD', tvSymbol: 'TVC:GOLD', decimals: 2, basePrice: 2740, vol: 0.0014 },
+    { id: 'SOLUSDT', label: 'SOL / USD (Live)', source: 'crypto', cbProduct: 'SOL-USD', tvSymbol: 'COINBASE:SOLUSD', decimals: 2, basePrice: 218, vol: 0.0042 },
+    { id: 'XAUUSD', label: 'XAU / USD (Gold Forex)', source: 'forex', tdSymbol: 'XAU/USD', tvSymbol: 'OANDA:XAUUSD', decimals: 2, basePrice: 2738.50, vol: 0.0015 },
+    { id: 'EURUSD', label: 'EUR / USD (Forex)', source: 'forex', tdSymbol: 'EUR/USD', tvSymbol: 'OANDA:EURUSD', decimals: 5, basePrice: 1.08420, vol: 0.0008 },
+    { id: 'GBPUSD', label: 'GBP / USD (Forex)', source: 'forex', tdSymbol: 'GBP/USD', tvSymbol: 'OANDA:GBPUSD', decimals: 5, basePrice: 1.26840, vol: 0.0009 },
+    { id: 'USDJPY', label: 'USD / JPY (Forex)', source: 'forex', tdSymbol: 'USD/JPY', tvSymbol: 'OANDA:USDJPY', decimals: 3, basePrice: 154.200, vol: 0.0010 },
+    { id: 'NAS100', label: 'NAS100 / NDX (Index)', source: 'forex', tdSymbol: 'NDX', tvSymbol: 'OANDA:NAS100USD', decimals: 1, basePrice: 21450.0, vol: 0.0018 },
   ];
 
   const TIMEFRAMES = [
-    { id: '1m', label: 'M1', sec: 60, tdInterval: '1min' },
-    { id: '5m', label: 'M5', sec: 300, tdInterval: '5min' },
-    { id: '15m', label: 'M15', sec: 900, tdInterval: '15min' },
-    { id: '1h', label: 'H1', sec: 3600, tdInterval: '1h' },
-    { id: '4h', label: 'H4', sec: 14400, tdInterval: '4h' },
-    { id: '1d', label: 'D1', sec: 86400, tdInterval: '1day' },
+    { id: '1m', label: 'M1', sec: 60, tdInterval: '1min', tvInterval: '1', cbGran: 60 },
+    { id: '5m', label: 'M5', sec: 300, tdInterval: '5min', tvInterval: '5', cbGran: 300 },
+    { id: '15m', label: 'M15', sec: 900, tdInterval: '15min', tvInterval: '15', cbGran: 900 },
+    { id: '1h', label: 'H1', sec: 3600, tdInterval: '1h', tvInterval: '60', cbGran: 3600 },
+    { id: '4h', label: 'H4', sec: 14400, tdInterval: '4h', tvInterval: '240', cbGran: 21600 },
+    { id: '1d', label: 'D1', sec: 86400, tdInterval: '1day', tvInterval: 'D', cbGran: 86400 },
   ];
 
   const STORAGE_KEY = 'ict_alchemist_connectors_v1';
@@ -107,8 +107,8 @@
 
       const cfg = loadConnectorConfig();
 
-      // 1) Optional TradingView Webhook Bridge mode for Forex/Gold
-      if (this.symbolMeta.source === 'forex' && cfg.useWebhook && cfg.webhookUrl) {
+      // 1) Optional TradingView Webhook Bridge mode (works for all pairs when enabled)
+      if (cfg.useWebhook && cfg.webhookUrl) {
         const ok = await this.tryConnectWebhook(cfg.webhookUrl);
         if (ok) return;
       }
@@ -119,12 +119,98 @@
           const ok = await this.tryConnectTwelveData(cfg.twelveDataKey.trim());
           if (ok) return;
         }
-        this.startSimulated('SIMULATED LIVE (Set API Key)');
+        this.startSimulated('SIM (Gunakan TV Live)');
         return;
       }
 
-      // 3) Live Binance REST + WebSocket for Crypto & PAXGUSDT (Gold)
+      // 3) Live Crypto: Coinbase Exchange (not blocked in Indonesia), fallback Binance -> Sim
+      if (this.symbolMeta.cbProduct) {
+        const cbOk = await this.tryConnectCoinbase();
+        if (cbOk) return;
+      }
       await this.tryConnectBinance();
+    }
+
+    async tryConnectCoinbase() {
+      const product = this.symbolMeta.cbProduct;
+      const gran = this.tfMeta.cbGran || 900;
+      this.onStatus({ state: 'connecting', text: `Live ${product}...` });
+      try {
+        this.abortCtrl = new AbortController();
+        const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 6000);
+        const url = `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/candles?granularity=${gran}`;
+        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        if (!Array.isArray(raw) || raw.length < 10) throw new Error('Insufficient data');
+
+        // Coinbase format: [time, low, high, open, close, volume], newest first
+        this.candles = raw
+          .slice(0, 260)
+          .reverse()
+          .map((k) => ({
+            time: Number(k[0]),
+            low: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            open: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]) || 0,
+          }));
+
+        this.mode = 'coinbase';
+        this.onHistory(this.candles, this.symbolMeta, this.tfMeta);
+        this.openCoinbaseWS(product);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    openCoinbaseWS(product) {
+      try {
+        const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+        this.ws = ws;
+        ws.onopen = () => {
+          ws.send(JSON.stringify({
+            type: 'subscribe',
+            product_ids: [product],
+            channels: ['ticker'],
+          }));
+          this.onStatus({ state: 'live', text: 'LIVE COINBASE WS' });
+        };
+        ws.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.type === 'ticker' && msg.price != null) {
+              const p = parseFloat(msg.price);
+              if (!isFinite(p)) return;
+              const ts = msg.time ? Math.floor(Date.parse(msg.time) / 1000) : Math.floor(Date.now() / 1000);
+              const bucket = Math.floor(ts / this.tfMeta.sec) * this.tfMeta.sec;
+              const last = this.candles[this.candles.length - 1];
+              if (!last || bucket > last.time) {
+                this.applyTick({ time: bucket, open: p, high: p, low: p, close: p, volume: 0 });
+              } else {
+                this.applyTick({
+                  time: last.time,
+                  open: last.open,
+                  high: Math.max(last.high, p),
+                  low: Math.min(last.low, p),
+                  close: p,
+                  volume: last.volume,
+                });
+              }
+            }
+          } catch (_) {}
+        };
+        ws.onclose = () => {
+          if (this.ws === ws && this.mode === 'coinbase') {
+            this.onStatus({ state: 'warn', text: 'CB WS terputus' });
+          }
+        };
+      } catch (_) {
+        this.onStatus({ state: 'live', text: 'LIVE COINBASE REST' });
+      }
     }
 
     async tryConnectBinance() {

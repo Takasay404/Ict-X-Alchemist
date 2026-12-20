@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ICT x Alchemist — Real-Time Indicator Chart</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -19,6 +19,7 @@
       <div class="control-group">
         <select id="symbolSelect" aria-label="Pilih Pair"></select>
         <div class="tf-group" id="tfGroup"></div>
+        <button id="tvToggle" class="btn-chip tv-btn" title="Ganti ke grafik Live TradingView">TV Live</button>
         <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe (H1 + M15 berdampingan)">MTF: H1+M15</button>
       </div>
 
@@ -57,6 +58,10 @@
     <main class="workspace">
       <!-- Chart Stage (Single or Side-by-Side MTF) -->
       <section class="chart-stage" id="chartStage">
+        <!-- Official TradingView Live Widget Pane -->
+        <div class="chart-pane tv-pane hidden" id="tvPane">
+          <div id="tvWidgetContainer" class="tv-widget-container"></div>
+        </div>
         <!-- HTF Secondary Pane (hidden unless MTF is ON) -->
         <div class="chart-pane htf-pane hidden" id="htfPane">
           <div class="ohlc-hud" id="htfHud">
@@ -192,7 +197,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-note">
-          Pair crypto (<code>BTCUSDT</code>, <code>ETHUSDT</code>, <code>PAXGUSDT</code> sebagai proxy emas) otomatis live via Binance WebSocket tanpa API key.
+          Pair crypto (<code>BTCUSDT</code>, <code>ETHUSDT</code>, <code>PAXGUSDT</code>, <code>SOLUSDT</code>) otomatis live via Coinbase Exchange WebSocket tanpa API key (fallback Binance). Tekan tombol <strong>TV Live</strong> untuk grafik langsung dari TradingView.
           Untuk pair <strong>XAU/USD, EUR/USD, GBP/USD, USD/JPY, NAS100</strong> live, masukkan API key <strong>Twelve Data</strong> atau aktifkan <strong>TradingView Webhook</strong>.
         </p>
 

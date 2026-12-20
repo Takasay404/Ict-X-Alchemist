@@ -67,7 +67,7 @@
       // Layout paddings
       this.padTop = 26;
       this.padBottom = 28;
-      this.padRight = 82;
+      this.padRight = window.innerWidth <= 640 ? 68 : 82;
       this.padLeft = 10;
 
       // Interaction state
@@ -112,7 +112,8 @@
       const rect = this.container.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
       this.dpr = window.devicePixelRatio || 1;
-      this.width = Math.max(300, Math.floor(rect.width));
+      this.padRight = rect.width <= 480 ? 68 : 82;
+      this.width = Math.max(280, Math.floor(rect.width));
       this.height = Math.max(260, Math.floor(rect.height));
       this.canvas.width = this.width * this.dpr;
       this.canvas.height = this.height * this.dpr;
@@ -169,6 +170,81 @@
           this.zoom(factor);
         },
         { passive: false }
+      );
+
+      // Android / Mobile Touch Gestures (1-finger pan + 2-finger pinch zoom)
+      this.canvas.style.touchAction = 'none';
+      this.touch = { mode: null, startX: 0, startOffset: 0, startDist: 0, startVisible: this.visibleCount };
+
+      const getPinchDist = (touches) => {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy);
+      };
+
+      this.canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 1) {
+            const t = e.touches[0];
+            this.touch.mode = 'pan';
+            this.touch.startX = t.clientX;
+            this.touch.startOffset = this.scrollOffset;
+            const rect = this.canvas.getBoundingClientRect();
+            this.mouse.x = t.clientX - rect.left;
+            this.mouse.y = t.clientY - rect.top;
+            this.mouse.inside = true;
+          } else if (e.touches.length === 2) {
+            this.touch.mode = 'pinch';
+            this.touch.startDist = Math.max(10, getPinchDist(e.touches));
+            this.touch.startVisible = this.visibleCount;
+            this.mouse.inside = false;
+          }
+        },
+        { passive: true }
+      );
+
+      this.canvas.addEventListener(
+        'touchmove',
+        (e) => {
+          e.preventDefault();
+          if (this.touch.mode === 'pan' && e.touches.length === 1) {
+            const t = e.touches[0];
+            const dx = t.clientX - this.touch.startX;
+            const plotW = this.width - this.padLeft - this.padRight;
+            const barW = plotW / this.visibleCount;
+            const shift = Math.round(dx / Math.max(2, barW));
+            const maxOffset = Math.max(0, this.candles.length - 15);
+            this.scrollOffset = Math.max(0, Math.min(maxOffset, this.touch.startOffset + shift));
+            const rect = this.canvas.getBoundingClientRect();
+            this.mouse.x = t.clientX - rect.left;
+            this.mouse.y = t.clientY - rect.top;
+            this.mouse.inside = true;
+            this.render();
+          } else if (this.touch.mode === 'pinch' && e.touches.length === 2) {
+            const dist = Math.max(10, getPinchDist(e.touches));
+            const ratio = this.touch.startDist / dist;
+            this.visibleCount = Math.round(Math.max(25, Math.min(260, this.touch.startVisible * ratio)));
+            this.render();
+          }
+        },
+        { passive: false }
+      );
+
+      this.canvas.addEventListener(
+        'touchend',
+        (e) => {
+          if (e.touches.length === 0) {
+            this.touch.mode = null;
+            this.mouse.inside = false;
+            this.render();
+          } else if (e.touches.length === 1) {
+            this.touch.mode = 'pan';
+            this.touch.startX = e.touches[0].clientX;
+            this.touch.startOffset = this.scrollOffset;
+          }
+        },
+        { passive: true }
       );
     }
 

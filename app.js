@@ -15,6 +15,10 @@
   // DOM References
   const symbolSelect = document.getElementById('symbolSelect');
   const tfGroup = document.getElementById('tfGroup');
+  const tvToggle = document.getElementById('tvToggle');
+  const tvPane = document.getElementById('tvPane');
+  const tvWidgetContainer = document.getElementById('tvWidgetContainer');
+  const primaryPane = document.getElementById('primaryPane');
   const mtfToggle = document.getElementById('mtfToggle');
   const htfPane = document.getElementById('htfPane');
   const htfSelect = document.getElementById('htfSelect');
@@ -92,6 +96,8 @@
   let currentTf = '15m';
   let htfTf = '1h';
   let mtfEnabled = false;
+  let tvMode = false;
+  let tvScriptLoading = null;
 
   let currentCandles = [];
   let currentAnalysis = null;
@@ -390,6 +396,7 @@
       btn.classList.add('active');
       updateMtfButtonText();
       feed.connect(currentSymbol, currentTf);
+      if (tvMode) renderTradingViewWidget();
     });
     tfGroup.appendChild(btn);
   });
@@ -397,6 +404,73 @@
   symbolSelect.addEventListener('change', () => {
     currentSymbol = symbolSelect.value;
     reconnectAll();
+    if (tvMode) renderTradingViewWidget();
+  });
+
+  function loadTradingViewScript() {
+    if (window.TradingView && window.TradingView.widget) return Promise.resolve();
+    if (tvScriptLoading) return tvScriptLoading;
+    tvScriptLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://s3.tradingview.com/tv.js';
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => {
+        tvScriptLoading = null;
+        reject(new Error('Gagal memuat widget TradingView (cek koneksi internet)'));
+      };
+      document.head.appendChild(s);
+    });
+    return tvScriptLoading;
+  }
+
+  async function renderTradingViewWidget() {
+    if (!tvMode) return;
+    const symMeta = SYMBOLS.find((s) => s.id === currentSymbol) || SYMBOLS[0];
+    const tfMeta = TIMEFRAMES.find((t) => t.id === currentTf) || TIMEFRAMES[2];
+    tvWidgetContainer.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:13px;">Memuat grafik Live TradingView...</div>';
+    try {
+      await loadTradingViewScript();
+      tvWidgetContainer.innerHTML = '<div id="tv_chart_inner" style="width:100%;height:100%;"></div>';
+      new window.TradingView.widget({
+        autosize: true,
+        symbol: symMeta.tvSymbol || 'BITSTAMP:BTCUSD',
+        interval: tfMeta.tvInterval || '15',
+        timezone: chart.timezone === 'WIB' ? 'Asia/Jakarta' : 'Etc/UTC',
+        theme: 'dark',
+        style: '1',
+        locale: 'id',
+        toolbar_bg: '#0b0e14',
+        enable_publishing: false,
+        allow_symbol_change: true,
+        hide_side_toolbar: true,
+        container_id: 'tv_chart_inner',
+      });
+    } catch (err) {
+      tvWidgetContainer.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center;color:#fca5a5;font-size:12px;">⚠ ${err.message}</div>`;
+    }
+  }
+
+  function applyChartMode() {
+    tvToggle.classList.toggle('on', tvMode);
+    tvToggle.textContent = tvMode ? 'TV Live: ON' : 'TV Live';
+    tvPane.classList.toggle('hidden', !tvMode);
+    primaryPane.classList.toggle('hidden', tvMode);
+    htfPane.classList.toggle('hidden', tvMode || !mtfEnabled);
+    if (tvMode) {
+      renderTradingViewWidget();
+    } else {
+      setTimeout(() => {
+        chart.resize();
+        if (mtfEnabled) htfChart.resize();
+      }, 30);
+    }
+  }
+
+  tvToggle.addEventListener('click', () => {
+    tvMode = !tvMode;
+    applyChartMode();
+    pushLog('signal', tvMode ? 'Mode Live TradingView aktif' : 'Mode ICT Canvas aktif');
   });
 
   // MTF Split Toggle
@@ -484,6 +558,7 @@
     chart.setTimezone(next);
     htfChart.setTimezone(next);
     tzToggle.textContent = next === 'WIB' ? 'WIB (UTC+7)' : 'UTC+0';
+    if (tvMode) renderTradingViewWidget();
   });
 
   soundToggle.addEventListener('click', () => {
