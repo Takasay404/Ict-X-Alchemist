@@ -160,8 +160,7 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/candles?granularity=${gran}`;
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
+        const res = await fetch(url, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const raw = await res.json();
@@ -265,8 +264,7 @@
       this.onStatus({ state: 'live', text: label });
       const tick = async () => {
         try {
-          const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+          const res = await fetch(url, { cache: 'no-store' });
           if (!res.ok) return;
           const data = await res.json();
           const p = extractPrice(data);
@@ -288,6 +286,7 @@
           }
         } catch (_) {}
       };
+      tick();
       this.pollTimer = setInterval(tick, intervalMs);
     }
 
@@ -297,8 +296,7 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(this.tfMeta.id)}&limit=260`;
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
+        const res = await fetch(url, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const raw = await res.json();
@@ -317,7 +315,7 @@
           `https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`,
           (d) => parseFloat(d.price),
           liveLabel || 'LIVE BINANCE DATA',
-          2500
+          2000
         );
         return true;
       } catch (_) {
@@ -340,8 +338,7 @@
         else if (this.tfMeta.id === '4h') { endpoint = 'histohour'; agg = 4; }
         else if (this.tfMeta.id === '1d') { endpoint = 'histoday'; agg = 1; }
         const url = `https://min-api.cryptocompare.com/data/v2/${endpoint}?fsym=${encodeURIComponent(fsym)}&tsym=USD&limit=200&aggregate=${agg}`;
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
+        const res = await fetch(url, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
@@ -375,8 +372,7 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 5000);
         const url = `https://api.binance.com/api/v3/klines?symbol=${this.symbolMeta.id}&interval=${this.tfMeta.id}&limit=260`;
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
+        const res = await fetch(url, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -442,8 +438,7 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSym)}&interval=${encodeURIComponent(tdInt)}&outputsize=220&timezone=UTC&apikey=${encodeURIComponent(apiKey)}`;
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
+        const res = await fetch(url, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -560,8 +555,7 @@
       try {
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 3000);
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
+        const res = await fetch(url, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error('no webhook');
         const data = await res.json();
