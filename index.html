@@ -56,35 +56,21 @@
 
       <div class="control-group">
         <select id="symbolSelect" aria-label="Pilih Pair"></select>
-        <div class="tf-group" id="tfGroup"></div>
+        <select id="tfSelect" class="tf-select" aria-label="Pilih Timeframe"></select>
         <button id="tvToggle" class="btn-chip tv-btn" title="Ganti ke grafik Live TradingView">TV Live</button>
-        <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe (H1 + M15 berdampingan)">MTF</button>
+        <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe">MTF</button>
       </div>
     </header>
 
-    <!-- Indicator Layer Strip (Presets + Toggle Pills) -->
+    <!-- Clean Unified Mode Bar (ICT × Alchemist + Standalone FVG Toggle) -->
     <nav class="layer-bar" id="layerBar">
       <div class="preset-group" id="presetGroup">
-        <button class="preset-btn active" data-preset="all">Semua</button>
-        <button class="preset-btn" data-preset="alchemist">Alchemist</button>
+        <button class="preset-btn active" data-preset="all">ICT × Alchemist</button>
         <button class="preset-btn" data-preset="snr">SNR</button>
-        <button class="preset-btn" data-preset="ict">ICT</button>
         <button class="preset-btn" data-preset="clean">Polos</button>
       </div>
       <span class="layer-sep"></span>
-      <button class="layer-btn active" data-layer="alchemist"><span class="swatch" style="background:#e879f9"></span>Alchemist (QML/EG)</button>
-      <button class="layer-btn active" data-layer="snr"><span class="swatch" style="background:#2dd4bf"></span>SNR Akurat</button>
-      <button class="layer-btn active" data-layer="msnr"><span class="swatch" style="background:#f97316"></span>MSNR</button>
-      <button class="layer-btn active" data-layer="fvg"><span class="swatch" style="background:#22c55e"></span>FVG + CE</button>
-      <button class="layer-btn active" data-layer="ob"><span class="swatch" style="background:#38bdf8"></span>Order Block</button>
-      <button class="layer-btn active" data-layer="structure"><span class="swatch" style="background:#4ade80"></span>MSS / BOS</button>
-      <button class="layer-btn active" data-layer="liquidity"><span class="swatch" style="background:#fbbf24"></span>BSL / SSL / EQH</button>
-      <button class="layer-btn active" data-layer="sweeps"><span class="swatch" style="background:#facc15"></span>Sweeps</button>
-      <button class="layer-btn active" data-layer="pdZone"><span class="swatch" style="background:#94a3b8"></span>P/D + OTE</button>
-      <button class="layer-btn active" data-layer="killzones"><span class="swatch" style="background:#a855f7"></span>Killzones</button>
-      <button class="layer-btn active" data-layer="setupBox"><span class="swatch" style="background:#e2e8f0"></span>Setup Box</button>
-
-
+      <button class="layer-btn fvg-toggle-btn active" data-layer="fvg" id="fvgToggleBtn"><span class="swatch" style="background:#22c55e"></span>FVG</button>
     </nav>
 
     <!-- Main Content -->
@@ -131,6 +117,29 @@
 
       <!-- Right Sidebar: Storyline, Signal, Checklist, Risk Calc, Log -->
       <aside class="sidebar">
+        <!-- Signal Card (ICT x Alchemist Combined: BUY/SELL & Entry on Top, SL/TP1/TP2/TP3 Below) -->
+        <div class="panel-card signal-card" id="signalCard">
+          <div class="card-head">
+            <span>SINYAL BUY/SELL (ICT × ALCHEMIST)</span>
+            <span class="score-pill" id="signalScore">0%</span>
+          </div>
+          <div class="signal-hero">
+            <div class="signal-badge wait" id="signalBadge">WAIT</div>
+            <div class="signal-entry-box">
+              <small>HARGA ENTRY</small>
+              <strong id="valEntry">—</strong>
+              <span class="rr-label" id="rrLabel">R:R —</span>
+            </div>
+          </div>
+          <div class="poi-line" id="poiLabel">POI: —</div>
+          <div class="price-grid tp-grid-4">
+            <div><small>SL</small><strong class="text-bear" id="valSL">—</strong></div>
+            <div><small>TP1 (1:2)</small><strong class="text-bull" id="valTP1">—</strong></div>
+            <div><small>TP2 (1:3)</small><strong class="text-bull" id="valTP2">—</strong></div>
+            <div><small>TP3 (DOL)</small><strong class="text-bull" id="valTP3">—</strong></div>
+          </div>
+        </div>
+
         <!-- AI Ultra Analyst Card -->
         <div class="panel-card ai-ultra-card">
           <div class="card-head">
@@ -151,27 +160,6 @@
             <button id="aiAskBtn" class="btn-ai">Analisis</button>
           </div>
           <div class="ai-cloud-resp hidden" id="aiCloudResp"></div>
-        </div>
-
-        <!-- Signal Card (ICT x Alchemist Combined) -->
-        <div class="panel-card signal-card" id="signalCard">
-          <div class="card-head">
-            <span>SINYAL BUY/SELL (ICT × ALCHEMIST)</span>
-            <span class="score-pill" id="signalScore">0%</span>
-          </div>
-          <div class="signal-row">
-            <div class="signal-badge wait" id="signalBadge">WAIT</div>
-            <div class="signal-meta">
-              <div class="poi-label" id="poiLabel">POI: —</div>
-              <div class="rr-label" id="rrLabel">R:R —</div>
-            </div>
-          </div>
-          <div class="price-grid">
-            <div><small>ENTRY</small><strong id="valEntry">—</strong></div>
-            <div><small>STOP LOSS</small><strong class="text-bear" id="valSL">—</strong></div>
-            <div><small>TP1 (1:2)</small><strong class="text-bull" id="valTP1">—</strong></div>
-            <div><small>TP2 (DOL)</small><strong class="text-bull" id="valTP2">—</strong></div>
-          </div>
         </div>
 
         <!-- Risk & Lot Calculator -->

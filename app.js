@@ -14,7 +14,7 @@
 
   // DOM References
   const symbolSelect = document.getElementById('symbolSelect');
-  const tfGroup = document.getElementById('tfGroup');
+  const tfSelect = document.getElementById('tfSelect');
   const tvToggle = document.getElementById('tvToggle');
   const tvPane = document.getElementById('tvPane');
   const tvWidgetContainer = document.getElementById('tvWidgetContainer');
@@ -60,6 +60,7 @@
   const valSL = document.getElementById('valSL');
   const valTP1 = document.getElementById('valTP1');
   const valTP2 = document.getElementById('valTP2');
+  const valTP3 = document.getElementById('valTP3');
 
   const stBias = document.getElementById('stBias');
   const stZone = document.getElementById('stZone');
@@ -216,7 +217,7 @@
       if (lotUnitTag) lotUnitTag.textContent = 'Unit';
     }
     if (profitTp1) profitTp1.textContent = `+$${(riskMoney * (setup.rr1 || 2)).toFixed(2)}`;
-    profitTp2.textContent = `+$${(riskMoney * setup.rr2).toFixed(2)}`;
+    profitTp2.textContent = `+$${(riskMoney * (setup.rr3 || setup.rr2)).toFixed(2)}`;
   }
 
   function renderMtfAlignment() {
@@ -260,8 +261,8 @@
     aiPlan.textContent = res.plan;
 
     const items = [
-      ...res.reasons.map((r) => `<li class="reason">• ${r}</li>`),
-      ...res.warnings.map((w) => `<li class="warn">⚠ ${w}</li>`),
+      ...res.reasons.slice(0, 2).map((r) => `<li class="reason">• ${r}</li>`),
+      ...res.warnings.slice(0, 1).map((w) => `<li class="warn">⚠ ${w}</li>`),
     ];
     aiBullets.innerHTML = items.join('');
   }
@@ -295,12 +296,13 @@
     signalBadge.className = `signal-badge ${act.toLowerCase()}`;
     signalScore.textContent = `${setup.score}%`;
     poiLabel.textContent = `POI: ${setup.poiLabel}`;
-    rrLabel.textContent = `R:R 1:2 / 1:${setup.rr2.toFixed(1)}`;
+    rrLabel.textContent = `R:R 1:2 · 1:3 · 1:${(setup.rr3 || setup.rr2).toFixed(1)}`;
 
     valEntry.textContent = fmt(setup.entry);
     valSL.textContent = fmt(setup.sl);
     valTP1.textContent = fmt(setup.tp1);
     valTP2.textContent = fmt(setup.tp2);
+    if (valTP3) valTP3.textContent = fmt(setup.tp3);
 
     const st = setup.storyline;
     stBias.textContent = st.bias;
@@ -425,22 +427,23 @@
     symbolSelect.appendChild(opt);
   });
 
-  // Populate Timeframe Buttons
-  TIMEFRAMES.forEach((tf) => {
-    const btn = document.createElement('button');
-    btn.className = `tf-btn ${tf.id === currentTf ? 'active' : ''}`;
-    btn.textContent = tf.label;
-    btn.addEventListener('click', () => {
-      if (currentTf === tf.id) return;
-      currentTf = tf.id;
-      tfGroup.querySelectorAll('.tf-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
+  // Populate Timeframe Dropdown (M1 .. D1)
+  if (tfSelect) {
+    TIMEFRAMES.forEach((tf) => {
+      const opt = document.createElement('option');
+      opt.value = tf.id;
+      opt.textContent = tf.label;
+      if (tf.id === currentTf) opt.selected = true;
+      tfSelect.appendChild(opt);
+    });
+    tfSelect.addEventListener('change', () => {
+      if (currentTf === tfSelect.value) return;
+      currentTf = tfSelect.value;
       updateMtfButtonText();
       feed.connect(currentSymbol, currentTf);
       if (tvMode) renderTradingViewWidget();
     });
-    tfGroup.appendChild(btn);
-  });
+  }
 
   symbolSelect.addEventListener('change', () => {
     currentSymbol = symbolSelect.value;

@@ -1386,3 +1386,106 @@ canvas {
 .risk-results-4 {
   grid-template-columns: 1fr 1fr;
 }
+
+/* --- Compact TF Dropdown, Signal Hero (TP1/TP2/TP3) & Sleek AI Takasay --- */
+.tf-select {
+  min-width: 66px;
+  font-weight: 800;
+  color: #f8fafc;
+  background: var(--accent);
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  flex: 0 0 auto !important;
+}
+.fvg-toggle-btn.active {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #dcfce7;
+}
+.signal-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+.signal-entry-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+.signal-entry-box small {
+  font-size: 8.5px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.signal-entry-box strong {
+  font-family: ui-monospace, monospace;
+  font-size: 16px;
+  color: #f8fafc;
+  font-weight: 900;
+}
+.poi-line {
+  font-size: 10px;
+  color: var(--cyan);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.tp-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.tp-grid-4 strong {
+  font-size: 10.5px;
+}
+/* Compact AI Takasay */
+.ai-ultra-card {
+  padding: 7px 9px;
+}
+.ai-ultra-card .card-head {
+  margin-bottom: 4px;
+}
+.ai-ultra-card .ai-verdict-row {
+  margin-bottom: 3px;
+}
+.ai-ultra-card .ai-verdict {
+  font-size: 12.5px;
+}
+.ai-ultra-card .ai-prob {
+  font-size: 9.5px;
+}
+.ai-ultra-card .ai-plan {
+  font-size: 9.8px;
+  line-height: 1.32;
+  margin-bottom: 4px;
+}
+.ai-ultra-card .ai-bullets {
+  gap: 1px;
+  margin-bottom: 5px;
+  font-size: 9.3px;
+  line-height: 1.28;
+}
+.ai-ultra-card .ai-ask-row input {
+  padding: 3px 6px;
+  font-size: 10px;
+}
+.ai-ultra-card .btn-ai {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+@media (max-width: 960px) {
+  .control-group select#symbolSelect {
+    flex: 1 1 130px;
+  }
+  .tp-grid-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -119,14 +119,14 @@
           const ok = await this.tryConnectTwelveData(cfg.twelveDataKey.trim());
           if (ok) return;
         }
-        // Zero-key multi-provider live gold sync (iOS Safari friendly)
-        if (this.symbolMeta.cbProduct) {
-          const cbOk = await this.tryConnectCoinbase('LIVE GOLD (PAXG)');
-          if (cbOk) return;
-        }
+        // Zero-key multi-provider live gold sync (iOS Safari friendly, cache-busted)
         if (this.symbolMeta.binSymbol) {
-          const binOk = await this.tryConnectBinanceMirror(this.symbolMeta.binSymbol, 'LIVE GOLD (BIN)');
+          const binOk = await this.tryConnectBinanceMirror(this.symbolMeta.binSymbol, 'LIVE GOLD');
           if (binOk) return;
+        }
+        if (this.symbolMeta.cbProduct) {
+          const cbOk = await this.tryConnectCoinbase('LIVE GOLD (CB)');
+          if (cbOk) return;
         }
         if (this.symbolMeta.ccFsym) {
           const ccOk = await this.tryConnectCryptoCompare(this.symbolMeta.ccFsym, 'LIVE GOLD (CC)');
@@ -136,14 +136,14 @@
         return;
       }
 
-      // 3) Live Crypto: Coinbase -> Binance Data Mirror -> CryptoCompare -> Binance -> Sim
+      // 3) Live Crypto: Binance Data Mirror -> Coinbase -> CryptoCompare -> Binance -> Sim
+      if (this.symbolMeta.binSymbol) {
+        const binOk = await this.tryConnectBinanceMirror(this.symbolMeta.binSymbol, 'LIVE BINANCE');
+        if (binOk) return;
+      }
       if (this.symbolMeta.cbProduct) {
         const cbOk = await this.tryConnectCoinbase();
         if (cbOk) return;
-      }
-      if (this.symbolMeta.binSymbol) {
-        const binOk = await this.tryConnectBinanceMirror(this.symbolMeta.binSymbol);
-        if (binOk) return;
       }
       if (this.symbolMeta.ccFsym) {
         const ccOk = await this.tryConnectCryptoCompare(this.symbolMeta.ccFsym);
@@ -160,7 +160,8 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/candles?granularity=${gran}`;
-        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const raw = await res.json();
@@ -250,7 +251,7 @@
               `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/ticker`,
               (d) => parseFloat(d.price),
               liveLabel || 'LIVE CB REST',
-              5000
+              2500
             );
           }
         };
@@ -259,12 +260,13 @@
       }
     }
 
-    startPricePoll(url, extractPrice, label, intervalMs = 5000) {
+    startPricePoll(url, extractPrice, label, intervalMs = 2500) {
       if (this.pollTimer) clearInterval(this.pollTimer);
       this.onStatus({ state: 'live', text: label });
       const tick = async () => {
         try {
-          const res = await fetch(url);
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}_t=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) return;
           const data = await res.json();
           const p = extractPrice(data);
@@ -295,7 +297,8 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(this.tfMeta.id)}&limit=260`;
-        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const raw = await res.json();
@@ -314,7 +317,7 @@
           `https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`,
           (d) => parseFloat(d.price),
           liveLabel || 'LIVE BINANCE DATA',
-          4000
+          2500
         );
         return true;
       } catch (_) {
@@ -337,7 +340,8 @@
         else if (this.tfMeta.id === '4h') { endpoint = 'histohour'; agg = 4; }
         else if (this.tfMeta.id === '1d') { endpoint = 'histoday'; agg = 1; }
         const url = `https://min-api.cryptocompare.com/data/v2/${endpoint}?fsym=${encodeURIComponent(fsym)}&tsym=USD&limit=200&aggregate=${agg}`;
-        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
@@ -357,7 +361,7 @@
           `https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(fsym)}&tsyms=USD`,
           (d) => parseFloat(d.USD),
           liveLabel || 'LIVE CC REST',
-          5000
+          3000
         );
         return true;
       } catch (_) {
@@ -371,7 +375,8 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 5000);
         const url = `https://api.binance.com/api/v3/klines?symbol=${this.symbolMeta.id}&interval=${this.tfMeta.id}&limit=260`;
-        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -437,7 +442,8 @@
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 7000);
         const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSym)}&interval=${encodeURIComponent(tdInt)}&outputsize=220&timezone=UTC&apikey=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -554,7 +560,8 @@
       try {
         this.abortCtrl = new AbortController();
         const timeoutId = setTimeout(() => this.abortCtrl && this.abortCtrl.abort(), 3000);
-        const res = await fetch(url, { signal: this.abortCtrl.signal });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { signal: this.abortCtrl.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error('no webhook');
         const data = await res.json();

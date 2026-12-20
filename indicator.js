@@ -644,15 +644,17 @@
     else sl = entry + risk;
 
     const tp1 = wantBull ? entry + risk * 2 : entry - risk * 2;
-    let tp2 = wantBull ? entry + risk * 3.5 : entry - risk * 3.5;
+    const tp2 = wantBull ? entry + risk * 3 : entry - risk * 3;
+    let tp3 = wantBull ? entry + risk * 4.5 : entry - risk * 4.5;
 
-    if (dolPool && Math.abs(dolPool.price - entry) >= risk * 2.1) {
-      tp2 = dolPool.price;
-    } else if (opposingMSNR && Math.abs(opposingMSNR.price - entry) >= risk * 2.1) {
-      tp2 = opposingMSNR.price;
+    if (dolPool && Math.abs(dolPool.price - entry) >= risk * 3.1) {
+      tp3 = dolPool.price;
+    } else if (opposingMSNR && Math.abs(opposingMSNR.price - entry) >= risk * 3.1) {
+      tp3 = opposingMSNR.price;
     }
 
     const rr2 = Math.abs(tp2 - entry) / risk;
+    const rr3 = Math.abs(tp3 - entry) / risk;
     checklist[7].ok = rr2 >= 2.0;
 
     const passed = checklist.filter((c) => c.ok).length;
@@ -692,9 +694,11 @@
       sl,
       tp1,
       tp2,
+      tp3,
       risk,
       rr1: 2.0,
       rr2,
+      rr3,
       startIndex: Math.max(0, candles.length - 18),
       endIndex: candles.length + 14,
       checklist,
