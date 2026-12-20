@@ -1,0 +1,9 @@
+{
+  "appId": "com.ictalchemist.aiultra",
+  "appName": "ICT Alchemist",
+  "webDir": "www",
+  "server": {
+    "cleartext": true,
+    "androidScheme": "http"
+  }
+}

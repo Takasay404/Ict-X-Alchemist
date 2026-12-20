@@ -1,12 +1,21 @@
 {
-  "name": "ict-alchemist-terminal",
+  "name": "ict-alchemist-ai-ultra",
   "version": "1.0.0",
-  "description": "TradingView-style dashboard + Webhook receiver untuk metode ICT Alchemist",
+  "description": "Real-time ICT x Alchemist charting indicator app with MTF mode, Forex/Gold connector, and AI Ultra Analyst (Android APK + Local Server).",
   "main": "server.js",
+  "author": "ICT x Alchemist",
+  "license": "MIT",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "web:sync": "node -e \"const fs=require('fs');fs.mkdirSync('www',{recursive:true});['index.html','styles.css','app.js','chart.js','datafeed.js','indicator.js','ai-ultra.js'].forEach(f=>fs.copyFileSync(f,'www/'+f));\"",
+    "android:init": "npm run web:sync && npx cap add android && npx cap sync android",
+    "android:sync": "npm run web:sync && npx cap sync android"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
   }
 }

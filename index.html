@@ -3,368 +3,278 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ICT Alchemist Terminal — TradingView Style</title>
-  <style>
-    :root {
-      --bg: #131722;
-      --panel: #1e222d;
-      --border: #2a2e39;
-      --text: #d1d4dc;
-      --muted: #787b86;
-      --accent: #2962ff;
-      --bull: #089981;
-      --bear: #f23645;
-      --gold: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .topbar {
-      height: 46px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      gap: 12px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
-    .badge {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 4px;
-      background: rgba(245, 158, 11, 0.15);
-      color: var(--gold);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .killzone-pill {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(41, 98, 255, 0.15);
-      color: #6ea8fe;
-      border: 1px solid rgba(41, 98, 255, 0.35);
-    }
-    .killzone-pill.active {
-      background: rgba(8, 153, 129, 0.18);
-      color: #4ade80;
-      border-color: rgba(8, 153, 129, 0.45);
-    }
-    .controls { display: flex; align-items: center; gap: 8px; }
-    select, button, input {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 5px 8px;
-      font-size: 12px;
-    }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button:hover { opacity: 0.9; }
-    .workspace {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      min-height: 0;
-    }
-    .chart-col {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      border-right: 1px solid var(--border);
-    }
-    #chart-container {
-      flex: 1;
-      min-height: 0;
-      position: relative;
-      background: var(--bg);
-    }
-    .bottom-panel {
-      height: 210px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-    }
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      padding: 0 10px;
-      gap: 4px;
-    }
-    .tab {
-      padding: 7px 12px;
-      font-size: 12px;
-      color: var(--muted);
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-    }
-    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
-    .tab-body { flex: 1; overflow: auto; padding: 10px 14px; font-size: 12px; }
-    .sidebar {
-      background: var(--panel);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      padding: 12px;
-      gap: 14px;
-    }
-    .card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-    }
-    .card h3 {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--gold);
-      margin-bottom: 8px;
-    }
-    .field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
-    .field label { font-size: 11px; color: var(--muted); }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .result-box {
-      background: rgba(8, 153, 129, 0.12);
-      border: 1px solid rgba(8, 153, 129, 0.35);
-      border-radius: 4px;
-      padding: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 6px;
-    }
-    .result-val { font-size: 16px; font-weight: 700; color: #4ade80; }
-    .checklist label {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 12px;
-      margin-bottom: 6px;
-      cursor: pointer;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .bull { color: var(--bull); font-weight: 700; }
-    .bear { color: var(--bear); font-weight: 700; }
-    @media (max-width: 900px) {
-      .workspace { grid-template-columns: 1fr; overflow-y: auto; }
-      #chart-container { min-height: 360px; }
-      .sidebar { border-top: 1px solid var(--border); }
-    }
-  </style>
+  <title>ICT x Alchemist — Real-Time Indicator Chart</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span>ICT ALCHEMIST TERMINAL</span>
-      <span class="badge">v1.0</span>
+  <div class="app-shell">
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>ICT × ALCHEMIST</h1>
+        <span class="badge-sub">LIVE</span>
+      </div>
+
+      <div class="control-group">
+        <select id="symbolSelect" aria-label="Pilih Pair"></select>
+        <div class="tf-group" id="tfGroup"></div>
+        <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe (H1 + M15 berdampingan)">MTF: H1+M15</button>
+      </div>
+
+      <div class="status-group">
+        <button id="connectorBtn" class="btn-chip" title="Atur API Key Twelve Data / TradingView Webhook">API / Webhook</button>
+        <button id="tzToggle" class="btn-chip" title="Ganti Zona Waktu">WIB (UTC+7)</button>
+        <button id="soundToggle" class="btn-chip" title="Notifikasi Suara Setup">Suara: OFF</button>
+        <button id="resetViewBtn" class="btn-chip" title="Reset Zoom (R)">Reset</button>
+        <div class="feed-badge" id="feedBadge">
+          <span class="feed-dot"></span>
+          <span id="feedText">Memulai...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Indicator Layer Strip -->
+    <nav class="layer-bar" id="layerBar">
+      <span class="layer-label">INDIKATOR:</span>
+      <button class="layer-btn active" data-layer="msnr"><span class="swatch" style="background:#f97316"></span>MSNR / Alchemist</button>
+      <button class="layer-btn active" data-layer="fvg"><span class="swatch" style="background:#22c55e"></span>FVG + CE</button>
+      <button class="layer-btn active" data-layer="ob"><span class="swatch" style="background:#38bdf8"></span>Order Block</button>
+      <button class="layer-btn active" data-layer="structure"><span class="swatch" style="background:#4ade80"></span>MSS / BOS</button>
+      <button class="layer-btn active" data-layer="liquidity"><span class="swatch" style="background:#fbbf24"></span>BSL / SSL / EQH</button>
+      <button class="layer-btn active" data-layer="sweeps"><span class="swatch" style="background:#facc15"></span>Sweeps</button>
+      <button class="layer-btn active" data-layer="pdZone"><span class="swatch" style="background:#94a3b8"></span>P/D + OTE</button>
+      <button class="layer-btn active" data-layer="killzones"><span class="swatch" style="background:#a855f7"></span>Killzones</button>
+      <button class="layer-btn active" data-layer="setupBox"><span class="swatch" style="background:#e2e8f0"></span>Setup Box</button>
+
+      <div class="tuning-inline">
+        <label>Swing <input type="number" id="swingLenInput" min="2" max="8" value="3" /></label>
+        <label><input type="checkbox" id="freshMsnrInput" /> Fresh MSNR</label>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="workspace">
+      <!-- Chart Stage (Single or Side-by-Side MTF) -->
+      <section class="chart-stage" id="chartStage">
+        <!-- HTF Secondary Pane (hidden unless MTF is ON) -->
+        <div class="chart-pane htf-pane hidden" id="htfPane">
+          <div class="ohlc-hud" id="htfHud">
+            <span class="pane-tag">HTF</span>
+            <select id="htfSelect" class="mini-select" aria-label="Timeframe HTF">
+              <option value="1d">D1</option>
+              <option value="4h">H4</option>
+              <option value="1h" selected>H1</option>
+            </select>
+            <span id="htfOHLC">O — H — L — C —</span>
+            <span id="htfBiasBadge" class="hud-session">—</span>
+          </div>
+          <div class="canvas-wrap" id="htfCanvasWrap">
+            <canvas id="htfCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Primary / LTF Pane -->
+        <div class="chart-pane primary-pane" id="primaryPane">
+          <div class="ohlc-hud" id="ohlcHud">
+            <span id="hudSymbol">BTCUSDT</span>
+            <span id="hudOHLC">O — H — L — C —</span>
+            <span id="hudSession" class="hud-session">—</span>
+          </div>
+          <div class="chart-zoom-controls">
+            <button id="zoomInBtn" title="Zoom In (+)">+</button>
+            <button id="zoomOutBtn" title="Zoom Out (−)">−</button>
+          </div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="chartCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Storyline, Signal, Checklist, Risk Calc, Log -->
+      <aside class="sidebar">
+        <!-- AI Ultra Analyst Card -->
+        <div class="panel-card ai-ultra-card">
+          <div class="card-head">
+            <span class="ai-title">✦ AI ULTRA ANALYST</span>
+            <div class="ai-head-actions">
+              <span class="grade-pill" id="aiGrade">—</span>
+              <button class="icon-btn" id="aiCfgBtn" title="Atur Google Antigravity Proxy">⚙</button>
+            </div>
+          </div>
+          <div class="ai-verdict-row">
+            <strong id="aiVerdict" class="ai-verdict">WAIT</strong>
+            <span id="aiProb" class="ai-prob">0% Konfluensi</span>
+          </div>
+          <p class="ai-plan" id="aiPlan">Menunggu analisis pasar real-time...</p>
+          <ul class="ai-bullets" id="aiBullets"></ul>
+          <div class="ai-ask-row">
+            <input type="text" id="aiQuestionInput" placeholder="Tanya AI Ultra (mis: valid buy?)..." />
+            <button id="aiAskBtn" class="btn-ai">Analisis</button>
+          </div>
+          <div class="ai-cloud-resp hidden" id="aiCloudResp"></div>
+        </div>
+
+        <!-- Signal Card -->
+        <div class="panel-card signal-card" id="signalCard">
+          <div class="card-head">
+            <span>SINYAL SETUP</span>
+            <span class="score-pill" id="signalScore">0%</span>
+          </div>
+          <div class="signal-row">
+            <div class="signal-badge wait" id="signalBadge">WAIT</div>
+            <div class="signal-meta">
+              <div class="poi-label" id="poiLabel">POI: —</div>
+              <div class="rr-label" id="rrLabel">R:R —</div>
+            </div>
+          </div>
+          <div class="price-grid">
+            <div><small>ENTRY</small><strong id="valEntry">—</strong></div>
+            <div><small>STOP LOSS</small><strong class="text-bear" id="valSL">—</strong></div>
+            <div><small>TP1 (1:2)</small><strong class="text-bull" id="valTP1">—</strong></div>
+            <div><small>TP2 (DOL)</small><strong class="text-bull" id="valTP2">—</strong></div>
+          </div>
+        </div>
+
+        <!-- Storyline Card -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span>STORYLINE (ALCHEMIST × ICT)</span>
+            <span id="mtfAlignBadge" class="align-pill hidden">MTF</span>
+          </div>
+          <div class="story-grid">
+            <div><small>Bias</small><strong id="stBias">—</strong></div>
+            <div><small>Zona P/D</small><strong id="stZone">—</strong></div>
+            <div><small>DOL Target</small><strong id="stDol">—</strong></div>
+            <div><small>Sesi Aktif</small><strong id="stSession">—</strong></div>
+          </div>
+          <p class="story-summary" id="stSummary">Menunggu data candle...</p>
+        </div>
+
+        <!-- 8-Point Auto Checklist -->
+        <div class="panel-card">
+          <div class="card-head">
+            <span>CHECKLIST PRE-TRADE</span>
+            <span id="checkCount">0/8</span>
+          </div>
+          <ul class="checklist" id="checklistEl"></ul>
+        </div>
+
+        <!-- Risk Calculator -->
+        <div class="panel-card">
+          <div class="card-head"><span>KALKULATOR RISIKO</span></div>
+          <div class="risk-inputs">
+            <label>Saldo ($) <input type="number" id="balInput" value="1000" min="10" step="50" /></label>
+            <label>Risk (%) <input type="number" id="riskPctInput" value="1" min="0.1" max="10" step="0.1" /></label>
+          </div>
+          <div class="risk-results">
+            <div><small>Risiko ($)</small><strong id="riskUsd">$10.00</strong></div>
+            <div><small>Ukuran Posisi</small><strong id="posSize">—</strong></div>
+            <div><small>Potensi TP2</small><strong class="text-bull" id="profitTp2">—</strong></div>
+          </div>
+        </div>
+
+        <!-- Live Event Log -->
+        <div class="panel-card log-card">
+          <div class="card-head"><span>LOG DETEKSI REAL-TIME</span></div>
+          <ul class="event-log" id="eventLog"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Connector Modal (Twelve Data API Key & TradingView Webhook) -->
+  <div class="modal-backdrop hidden" id="connectorModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Konektor Data Live Forex / Emas</h2>
+        <button class="modal-close" id="closeModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">
+          Pair crypto (<code>BTCUSDT</code>, <code>ETHUSDT</code>, <code>PAXGUSDT</code> sebagai proxy emas) otomatis live via Binance WebSocket tanpa API key.
+          Untuk pair <strong>XAU/USD, EUR/USD, GBP/USD, USD/JPY, NAS100</strong> live, masukkan API key <strong>Twelve Data</strong> atau aktifkan <strong>TradingView Webhook</strong>.
+        </p>
+
+        <div class="form-block">
+          <label for="tdKeyInput">Twelve Data API Key (disimpan lokal di browser)</label>
+          <input type="password" id="tdKeyInput" placeholder="Masukkan API key Twelve Data..." />
+          <small>Daftar gratis di <a href="https://twelvedata.com" target="_blank" rel="noreferrer">twelvedata.com</a>. Kosongkan untuk memakai mode Simulasi.</small>
+        </div>
+
+        <hr class="modal-sep" />
+
+        <div class="form-block">
+          <label class="checkbox-row">
+            <input type="checkbox" id="useWebhookInput" />
+            <span>Gunakan TradingView Webhook Bridge lokal untuk Forex/Emas</span>
+          </label>
+          <input type="text" id="webhookUrlInput" value="http://localhost:8080" />
+          <small>Jalankan <code>START-ICT-ALCHEMIST.bat</code> (atau <code>node server.js</code>) lalu arahkan alert TradingView ke <code>POST /webhook</code> dengan payload:</small>
+          <pre class="code-sample">{
+  "symbol": "XAUUSD",
+  "tf": "15m",
+  "time": {{timenow}},
+  "open": {{open}},
+  "high": {{high}},
+  "low": {{low}},
+  "close": {{close}},
+  "volume": {{volume}}
+}</pre>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-chip" id="clearConnectorBtn">Reset Key</button>
+        <button class="btn-primary" id="saveConnectorBtn">Simpan &amp; Hubungkan</button>
+      </div>
     </div>
-    <div class="controls">
-      <select id="symbolSelect">
-        <option value="OANDA:XAUUSD">XAUUSD (Gold)</option>
-        <option value="OANDA:EURUSD">EURUSD</option>
-        <option value="OANDA:GBPUSD">GBPUSD</option>
-        <option value="BINANCE:BTCUSDT">BTCUSDT</option>
-      </select>
-      <select id="tfSelect">
-        <option value="5">M5</option>
-        <option value="15" selected>M15</option>
-        <option value="60">H1</option>
-        <option value="240">H4</option>
-      </select>
-      <span id="kzStatus" class="killzone-pill">Memuat WIB...</span>
-      <button class="primary" onclick="refreshSignals()">Refresh Sinyal</button>
+  </div>
+
+  <!-- AI Ultra Settings Modal (Google Antigravity Proxy) -->
+  <div class="modal-backdrop hidden" id="aiModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Pengaturan AI Ultra (Google Antigravity)</h2>
+        <button class="modal-close" id="closeAiModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">
+          Mesin <strong>AI Ultra Lokal</strong> selalu aktif otomatis (gratis &amp; real-time).
+          Untuk opini kedua mendalam, hubungkan ke <strong>Antigravity Manager / Proxy lokal</strong> dengan endpoint Gemini-compatible (<code>/v1beta/models/...:generateContent</code>).
+        </p>
+        <div class="form-block">
+          <label for="agBaseUrlInput">Base URL Antigravity Proxy</label>
+          <input type="text" id="agBaseUrlInput" placeholder="http://127.0.0.1:8045" value="http://127.0.0.1:8045" />
+          <small>Default Antigravity Manager: <code>http://127.0.0.1:8045</code> (tanpa slash di akhir).</small>
+        </div>
+        <div class="form-block">
+          <label for="geminiKeyInput">API Key Antigravity (Bearer Token)</label>
+          <input type="password" id="geminiKeyInput" placeholder="Masukkan proxy API key (opsional jika tanpa auth)..." />
+          <small>Dikirim via header <code>Authorization: Bearer &lt;API_KEY&gt;</code> dan disimpan lokal di browser.</small>
+        </div>
+        <div class="form-block">
+          <label for="geminiModelSelect">Model ID</label>
+          <input type="text" id="geminiModelSelect" list="agModelList" value="gemini-2.5-flash" placeholder="gemini-2.5-flash" />
+          <datalist id="agModelList">
+            <option value="gemini-2.5-flash"></option>
+            <option value="gemini-2.5-pro"></option>
+            <option value="gemini-3-pro"></option>
+            <option value="claude-sonnet-4-6"></option>
+          </datalist>
+          <small>Pilih atau ketik ID model sesuai katalog <code>/v1/models</code> di Antigravity Manager Anda.</small>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-chip" id="clearAiBtn">Reset</button>
+        <button class="btn-primary" id="saveAiBtn">Simpan</button>
+      </div>
     </div>
-  </header>
+  </div>
 
-  <main class="workspace">
-    <section class="chart-col">
-      <div id="chart-container"></div>
-      <div class="bottom-panel">
-        <div class="tabs">
-          <div class="tab active" onclick="switchTab('signals', this)">Alchemist Signals (Webhook)</div>
-          <div class="tab" onclick="switchTab('sop', this)">Rumus & SOP 4 Langkah</div>
-        </div>
-        <div id="tab-signals" class="tab-body">
-          <table>
-            <thead>
-              <tr>
-                <th>Waktu</th>
-                <th>Pair</th>
-                <th>Aksi</th>
-                <th>Entry</th>
-                <th>SL</th>
-                <th>TP (1:3)</th>
-                <th>Est. Lot</th>
-              </tr>
-            </thead>
-            <tbody id="signalsBody">
-              <tr><td colspan="7" style="color: var(--muted);">Belum ada sinyal dari webhook. Jalankan <code>npm start</code> atau kirim POST ke <code>/webhook/tradingview</code>.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div id="tab-sop" class="tab-body" style="display:none; line-height: 1.6;">
-          <strong>Rumus Eksekusi:</strong> Storyline (HTF) + Liquidity Sweep + POI (OB/FVG) + Trigger (MSS/CHoCH) = Entry Valid.<br />
-          <strong>Killzone WIB:</strong> London 14:00–17:00 WIB &bull; New York 19:00–22:00 WIB &bull; Silver Bullet 21:00–22:00 WIB.<br />
-          <strong>Lot Size:</strong> (Saldo &times; Risiko %) &divide; (Jarak SL Pips &times; Nilai per Pip).
-        </div>
-      </div>
-    </section>
-
-    <aside class="sidebar">
-      <div class="card">
-        <h3>Kalkulator Lot & Risiko</h3>
-        <div class="row">
-          <div class="field">
-            <label>Saldo Akun ($)</label>
-            <input type="number" id="balance" value="1000" min="10" step="10" oninput="calcLot()" />
-          </div>
-          <div class="field">
-            <label>Risiko (%)</label>
-            <input type="number" id="riskPct" value="1" min="0.1" max="10" step="0.1" oninput="calcLot()" />
-          </div>
-        </div>
-        <div class="row">
-          <div class="field">
-            <label>Jarak SL (Pips)</label>
-            <input type="number" id="slPips" value="20" min="1" step="1" oninput="calcLot()" />
-          </div>
-          <div class="field">
-            <label>Nilai/Pip ($)</label>
-            <input type="number" id="pipVal" value="10" min="0.1" step="0.1" oninput="calcLot()" />
-          </div>
-        </div>
-        <div class="result-box">
-          <span style="font-size:12px; color:var(--muted);">Lot Size Ideal</span>
-          <span id="lotResult" class="result-val">0.05</span>
-        </div>
-        <div style="font-size:11px; color:var(--muted); margin-top:6px;">
-          Risiko Uang: <strong id="riskUsd">$10.00</strong> &bull; Target 1:3: <strong id="tpPips">60 pips</strong>
-        </div>
-      </div>
-
-      <div class="card checklist">
-        <h3>Checklist SOP 4 Langkah</h3>
-        <label><input type="checkbox" onchange="updateSopScore()" /> 1. Bias & Storyline HTF (Premium/Discount)</label>
-        <label><input type="checkbox" onchange="updateSopScore()" /> 2. Liquidity Sweep (EQH/EQL disapu)</label>
-        <label><input type="checkbox" onchange="updateSopScore()" /> 3. POI Valid (OB / FVG + MSNR)</label>
-        <label><input type="checkbox" onchange="updateSopScore()" /> 4. Trigger LTF (MSS/CHoCH + Displacement)</label>
-        <div class="result-box" style="background: rgba(41,98,255,0.12); border-color: rgba(41,98,255,0.35);">
-          <span style="font-size:12px;">Status Setup</span>
-          <span id="sopScore" style="font-weight:700; color:#6ea8fe;">0 / 4</span>
-        </div>
-      </div>
-    </aside>
-  </main>
-
-  <script src="https://s3.tradingview.com/tv.js"></script>
-  <script>
-    function loadChart() {
-      const symbol = document.getElementById('symbolSelect').value;
-      const interval = document.getElementById('tfSelect').value;
-      document.getElementById('chart-container').innerHTML = '';
-      new TradingView.widget({
-        autosize: true,
-        symbol,
-        interval,
-        timezone: "Asia/Jakarta",
-        theme: "dark",
-        style: "1",
-        locale: "id",
-        toolbar_bg: "#1e222d",
-        enable_publishing: false,
-        allow_symbol_change: true,
-        container_id: "chart-container"
-      });
-    }
-
-    document.getElementById('symbolSelect').addEventListener('change', loadChart);
-    document.getElementById('tfSelect').addEventListener('change', loadChart);
-
-    function updateKillzone() {
-      const now = new Date();
-      const wibHour = Number(new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false
-      }).format(now));
-      const wibTime = new Intl.DateTimeFormat('id-ID', {
-        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit'
-      }).format(now);
-      const pill = document.getElementById('kzStatus');
-      let label = 'Off Session';
-      let active = false;
-      if (wibHour >= 14 && wibHour < 17) { label = 'London Killzone'; active = true; }
-      else if (wibHour >= 21 && wibHour < 22) { label = 'Silver Bullet'; active = true; }
-      else if (wibHour >= 19 && wibHour < 22) { label = 'NY Killzone'; active = true; }
-      pill.textContent = `${wibTime} WIB • ${label}`;
-      pill.classList.toggle('active', active);
-    }
-
-    function calcLot() {
-      const bal = parseFloat(document.getElementById('balance').value) || 0;
-      const risk = parseFloat(document.getElementById('riskPct').value) || 0;
-      const sl = parseFloat(document.getElementById('slPips').value) || 1;
-      const pipVal = parseFloat(document.getElementById('pipVal').value) || 1;
-      const riskUsd = bal * (risk / 100);
-      const lot = riskUsd / (sl * pipVal);
-      document.getElementById('riskUsd').textContent = `$${riskUsd.toFixed(2)}`;
-      document.getElementById('lotResult').textContent = lot.toFixed(2);
-      document.getElementById('tpPips').textContent = `${(sl * 3).toFixed(0)} pips`;
-    }
-
-    function updateSopScore() {
-      const checked = document.querySelectorAll('.checklist input:checked').length;
-      const el = document.getElementById('sopScore');
-      el.textContent = `${checked} / 4 ${checked === 4 ? '(VALID)' : ''}`;
-      el.style.color = checked === 4 ? '#4ade80' : '#6ea8fe';
-    }
-
-    function switchTab(id, btn) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('tab-signals').style.display = id === 'signals' ? 'block' : 'none';
-      document.getElementById('tab-sop').style.display = id === 'sop' ? 'block' : 'none';
-    }
-
-    async function refreshSignals() {
-      try {
-        const res = await fetch('/api/signals');
-        if (!res.ok) return;
-        const data = await res.json();
-        const tbody = document.getElementById('signalsBody');
-        if (!data.length) return;
-        tbody.innerHTML = data.map(s => `
-          <tr>
-            <td>${s.time}</td>
-            <td><strong>${s.symbol}</strong></td>
-            <td class="${s.action === 'BUY' ? 'bull' : 'bear'}">${s.action}</td>
-            <td>${s.price}</td>
-            <td>${s.sl}</td>
-            <td>${s.tp}</td>
-            <td>${s.lotSize}</td>
-          </tr>
-        `).join('');
-      } catch (e) {
-        console.log('Mode statis (tanpa backend).');
-      }
-    }
-
-    loadChart();
-    calcLot();
-    updateKillzone();
-    setInterval(updateKillzone, 1000);
-    setInterval(refreshSignals, 10000);
-  </script>
+  <script src="indicator.js"></script>
+  <script src="ai-ultra.js"></script>
+  <script src="datafeed.js"></script>
+  <script src="chart.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
