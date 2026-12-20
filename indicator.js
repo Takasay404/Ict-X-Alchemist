@@ -541,6 +541,21 @@
   }
 
   /**
+   * Exponential Moving Average (EMA) for dynamic trend confirmation
+   */
+  function computeEMA(candles, period) {
+    if (!candles || candles.length < period) return null;
+    const k = 2 / (period + 1);
+    let ema = 0;
+    for (let i = 0; i < period; i++) ema += candles[i].close;
+    ema /= period;
+    for (let i = period; i < candles.length; i++) {
+      ema = candles[i].close * k + ema * (1 - k);
+    }
+    return ema;
+  }
+
+  /**
    * Build Auto Storyline, 8-Point Checklist, Confidence Score & Active Setup Box
    */
   function evaluateSetup(candles, analysis, atr, decimals = 2) {
@@ -660,8 +675,9 @@
     const passed = checklist.filter((c) => c.ok).length;
     const score = Math.round((passed / checklist.length) * 100);
 
+    const emaAligned = analysis.emaTrend === (wantBull ? 'bullish' : 'bearish');
     let action = 'WAIT';
-    if (direction !== 'WAIT' && (passed >= 6 || (passed >= 5 && (matchQML || matchEG)))) {
+    if (direction !== 'WAIT' && (passed >= 6 || (passed >= 5 && (matchQML || matchEG) && emaAligned))) {
       action = direction;
     }
 
@@ -974,8 +990,19 @@
     const lastCandle = candles[candles.length - 1];
     const currentKillzone = getKillzoneForTimestamp(lastCandle.time);
 
+    const ema21 = computeEMA(candles, 21);
+    const ema50 = computeEMA(candles, 50);
+    let emaTrend = 'neutral';
+    if (ema21 != null && ema50 != null) {
+      if (lastCandle.close > ema21 && ema21 > ema50) emaTrend = 'bullish';
+      else if (lastCandle.close < ema21 && ema21 < ema50) emaTrend = 'bearish';
+    }
+
     const analysis = {
       atr,
+      ema21,
+      ema50,
+      emaTrend,
       swings,
       trend: struct.trend,
       structureEvents: struct.events,

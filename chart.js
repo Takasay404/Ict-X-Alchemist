@@ -46,7 +46,7 @@
 
       this.layers = {
         alchemist: true,
-        snr: true,
+        snr: false,
         msnr: true,
         fvg: true,
         ob: true,

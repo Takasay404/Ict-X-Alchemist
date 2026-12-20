@@ -594,12 +594,18 @@
 
   // Quick Feature Presets (Semua / Fokus SNR / ICT / Polos)
   const LAYER_PRESETS = {
-    all: { alchemist: true, snr: true, msnr: true, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
-    alchemist: { alchemist: true, snr: true, msnr: true, fvg: false, ob: false, structure: true, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: true },
-    snr: { alchemist: false, snr: true, msnr: true, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: true },
-    ict: { alchemist: false, snr: false, msnr: false, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
+    all: { alchemist: true, snr: false, msnr: true, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
     clean: { alchemist: false, snr: false, msnr: false, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: false },
   };
+
+  function syncLayerControls(cfg) {
+    document.querySelectorAll('.layer-toggle-chk').forEach((chk) => {
+      const lk = chk.dataset.layer;
+      if (lk in cfg) chk.checked = Boolean(cfg[lk]);
+    });
+    const fvgBtn = document.getElementById('fvgToggleBtn');
+    if (fvgBtn && 'fvg' in cfg) fvgBtn.classList.toggle('active', Boolean(cfg.fvg));
+  }
 
   if (presetGroup) {
     presetGroup.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -611,26 +617,40 @@
         btn.classList.add('active');
         chart.setLayers(cfg);
         htfChart.setLayers({ ...cfg, setupBox: false, sweeps: false });
-        layerBar.querySelectorAll('.layer-btn').forEach((lb) => {
-          const lk = lb.dataset.layer;
-          if (lk in cfg) lb.classList.toggle('active', Boolean(cfg[lk]));
-        });
+        syncLayerControls(cfg);
         pushLog('signal', `Preset fitur: ${btn.textContent}`);
       });
     });
   }
 
-  // Layer Toggle Buttons (syncs to both HTF & LTF charts)
+  // Layer Toggle Button (FVG on main bar) + Settings layer checkboxes
+  function applySingleLayer(key, val) {
+    chart.setLayers({ [key]: val });
+    if (key !== 'setupBox' && key !== 'sweeps') {
+      htfChart.setLayers({ [key]: val });
+    }
+    syncLayerControls({ [key]: val });
+  }
+
   layerBar.querySelectorAll('.layer-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      btn.classList.toggle('active');
       const key = btn.dataset.layer;
-      const val = btn.classList.contains('active');
-      chart.setLayers({ [key]: val });
-      if (key !== 'setupBox' && key !== 'sweeps') {
-        htfChart.setLayers({ [key]: val });
-      }
+      const next = !btn.classList.contains('active');
+      applySingleLayer(key, next);
     });
+  });
+
+  document.querySelectorAll('.layer-toggle-chk').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      applySingleLayer(chk.dataset.layer, chk.checked);
+    });
+  });
+
+  // Auto-reconnect live feed when returning to foreground on iOS / Android
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !tvMode) {
+      reconnectAll();
+    }
   });
 
   swingLenInput.addEventListener('change', runAnalysisAndRender);

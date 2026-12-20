@@ -137,21 +137,38 @@
       reasons.push('Konfluensi tinggi: FVG berhimpitan dengan Order Block!');
     }
 
-    // 6. Killzone & R:R (16 pts)
+    // 6. Alchemist Pattern Fusion (QML / V-A / EG) & EMA 21/50 Trend Filter
+    if (hasDir && setup.alchemistTag && setup.alchemistTag !== '—') {
+      pts += 10;
+      reasons.push(`Konfirmasi Alchemist: ${setup.alchemistTag}.`);
+    }
+    if (hasDir && analysis.emaTrend && analysis.emaTrend !== 'neutral') {
+      const emaOk = wantBull ? analysis.emaTrend === 'bullish' : analysis.emaTrend === 'bearish';
+      if (emaOk) {
+        pts += 8;
+        reasons.push(`Momentum EMA 21/50 searah (${analysis.emaTrend.toUpperCase()}).`);
+      } else {
+        pts -= 6;
+        warnings.push(`Melawan tren EMA 21/50 (${analysis.emaTrend.toUpperCase()}).`);
+      }
+    }
+
+    // 7. Killzone & R:R (14 pts)
     const kz = analysis.currentKillzone;
     if (kz && kz.id !== 'asian') {
-      pts += kz.id === 'ny_sb' ? 10 : 7;
-      reasons.push(`Berada di sesi aktif: ${kz.name}.`);
+      pts += kz.id === 'ny_sb' ? 8 : 5;
+      reasons.push(`Sesi aktif: ${kz.name}.`);
     } else {
-      warnings.push('Di luar jam Killzone utama — perhatikan volume & spread.');
+      warnings.push('Di luar Killzone utama — perhatikan spread.');
     }
-    if (setup.rr2 >= 3.0) {
+    const bestRR = setup.rr3 || setup.rr2 || 0;
+    if (bestRR >= 3.0) {
       pts += 6;
-      reasons.push(`R:R optimal (1:${setup.rr2.toFixed(1)} menuju DOL).`);
+      reasons.push(`Potensi R:R optimal hingga 1:${bestRR.toFixed(1)}.`);
     } else if (setup.rr2 >= 2.0) {
       pts += 4;
     } else {
-      warnings.push(`R:R kurang dari 1:2 (saat ini 1:${setup.rr2.toFixed(1)}).`);
+      warnings.push(`R:R kurang dari 1:2.`);
     }
 
     const score = Math.max(5, Math.min(98, Math.round((pts / maxPts) * 100)));
@@ -184,7 +201,7 @@
           ? hasDir
             ? `Tahan entry dulu. Tunggu konfluensi sweep + MSS + FVG di zona ${wantBull ? 'Discount' : 'Premium'} (${tfMeta.label}).`
             : `Tahan entry dulu. Struktur ${tfMeta.label} masih netral — tunggu sweep likuiditas + MSS + FVG.`
-          : `Rencana ${verdict}: Entry ${fmt(setup.entry)} (${setup.poiLabel}), SL ${fmt(setup.sl)}, TP1 ${fmt(setup.tp1)}, TP2 ${fmt(setup.tp2)}.`,
+          : `${verdict}: Entry ${fmt(setup.entry)} · SL ${fmt(setup.sl)} · TP1 ${fmt(setup.tp1)} · TP2 ${fmt(setup.tp2)} · TP3 ${fmt(setup.tp3)}.`,
     };
   }
 
@@ -203,6 +220,11 @@
       htf_timeframe: htfAnalysis && htfTfMeta ? htfTfMeta.label : 'not_enabled',
       htf_bias: htfAnalysis ? htfAnalysis.trend : 'unknown',
       ltf_bias: analysis.trend,
+      ema21_ema50_trend: analysis.emaTrend || 'neutral',
+      alchemist_patterns: setup.alchemistTag || 'none',
+      tp1: fmt(setup.tp1),
+      tp2: fmt(setup.tp2),
+      tp3: fmt(setup.tp3),
       last_price: fmt(candles[candles.length - 1].close),
       session: analysis.currentKillzone ? analysis.currentKillzone.name : 'Off-Session',
       dealing_range: analysis.range ? `${analysis.range.zone} (${analysis.range.pct.toFixed(1)}%, EQ=${fmt(analysis.range.eq)})` : 'N/A',
