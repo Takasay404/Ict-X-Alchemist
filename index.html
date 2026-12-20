@@ -7,7 +7,32 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Login Gate (Supabase Auth — Akun dibuat manual oleh admin) -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-dot"></span>
+        <h1>ICT × ALCHEMIST</h1>
+        <span class="badge-brand">TAKASAY</span>
+      </div>
+      <p class="auth-sub">Akses khusus member. Minta akun ke admin Takasay.</p>
+
+      <form id="authForm" class="auth-form">
+        <div class="form-block">
+          <label for="authEmail">Email</label>
+          <input type="email" id="authEmail" placeholder="email@contoh.com" autocomplete="email" required />
+        </div>
+        <div class="form-block">
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" placeholder="Minimal 6 karakter" autocomplete="current-password" required />
+        </div>
+        <div class="auth-msg hidden" id="authMsg"></div>
+        <button type="submit" class="btn-primary auth-submit" id="authSubmitBtn">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
     <!-- Top Toolbar -->
     <header class="topbar">
       <div class="brand">
@@ -29,6 +54,8 @@
         <button id="tzToggle" class="btn-chip" title="Ganti Zona Waktu">WIB (UTC+7)</button>
         <button id="soundToggle" class="btn-chip" title="Notifikasi Suara Setup">Suara: OFF</button>
         <button id="resetViewBtn" class="btn-chip" title="Reset Zoom (R)">Reset</button>
+        <span class="user-tag hidden" id="authUserTag"></span>
+        <button id="logoutBtn" class="btn-chip logout-btn" title="Keluar akun">Logout</button>
         <div class="feed-badge" id="feedBadge">
           <span class="feed-dot"></span>
           <span id="feedText">Memulai...</span>
@@ -302,6 +329,7 @@
   <script src="ai-ultra.js"></script>
   <script src="datafeed.js"></script>
   <script src="chart.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
