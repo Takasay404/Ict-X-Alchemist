@@ -1,4 +1,4 @@
-# ICT × Alchemist — AI Ultra (Android APK & Web)
+# ICT × Alchemist  (Android APK & Web)
 
 Aplikasi grafik trading **real-time** berbasis **ICT × Alchemist (MSNR + Liquidity Sweep + MSS + Displacement + FVG/OB + Killzone)** dengan **Mode Multi-Timeframe (`H1 + M15`)**, konektor data live **Forex/Emas**, dan **AI Ultra Analyst** (Lokal + Google Antigravity Proxy).
 
