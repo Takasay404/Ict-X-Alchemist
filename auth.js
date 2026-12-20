@@ -1,8 +1,8 @@
 /* ============================================================================
  * ICT x Alchemist — Takasay Auth Gate (Supabase Auth, Tanpa SQL / Profiles)
- * Aktifkan kontrol akses dengan mematikan "Allow new users to sign up" di
- * Supabase Dashboard -> Authentication -> Sign In / Providers, lalu tambahkan
- * akun member manual di Authentication -> Users -> Add user.
+ * - Setiap kali aplikasi dibuka, selalu menampilkan layar Login.
+ * - Opsi "Simpan info login" menyimpan email & password lokal di perangkat
+ *   supaya user tinggal 1 ketuk tombol "Masuk" tanpa ketik ulang.
  * ============================================================================ */
 (function (global) {
   'use strict';
@@ -10,12 +10,14 @@
   const SUPABASE_URL = 'https://dsysijtlflrtwceipgye.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hJe0-Ak1Kq6MHSktNKG8oA_OBhlNzBl';
   const SESSION_KEY = 'ict_takasay_auth_v1';
+  const SAVED_LOGIN_KEY = 'ict_takasay_saved_login_v1';
 
   const overlay = document.getElementById('authOverlay');
   const appShell = document.getElementById('appShell');
   const form = document.getElementById('authForm');
   const emailInput = document.getElementById('authEmail');
   const passwordInput = document.getElementById('authPassword');
+  const rememberInput = document.getElementById('authRemember');
   const submitBtn = document.getElementById('authSubmitBtn');
   const msgEl = document.getElementById('authMsg');
   const logoutBtn = document.getElementById('logoutBtn');
@@ -49,6 +51,38 @@
     } catch (_) {}
   }
 
+  function saveCredentials(email, password) {
+    try {
+      localStorage.setItem(SAVED_LOGIN_KEY, JSON.stringify({ email, password }));
+    } catch (_) {}
+  }
+
+  function loadCredentials() {
+    try {
+      const raw = localStorage.getItem(SAVED_LOGIN_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearCredentials() {
+    try {
+      localStorage.removeItem(SAVED_LOGIN_KEY);
+    } catch (_) {}
+  }
+
+  function prefillSavedLogin() {
+    const saved = loadCredentials();
+    if (saved && saved.email) {
+      if (emailInput) emailInput.value = saved.email;
+      if (passwordInput) passwordInput.value = saved.password || '';
+      if (rememberInput) rememberInput.checked = true;
+    } else if (rememberInput) {
+      rememberInput.checked = true;
+    }
+  }
+
   function unlockApp(user) {
     overlay.classList.add('hidden');
     appShell.classList.remove('hidden');
@@ -59,38 +93,18 @@
       userTag.textContent = label;
       userTag.classList.remove('hidden');
     }
-    // Trigger resize for canvases/widgets after unhiding app shell
-    setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    // Notify chart & TradingView widget so they calculate full visible height
+    setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new Event('takasay:unlocked'));
+    }, 80);
   }
 
   function lockApp() {
     appShell.classList.add('hidden');
     overlay.classList.remove('hidden');
     if (userTag) userTag.classList.add('hidden');
-  }
-
-  async function fetchCurrentUser(accessToken) {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-    if (!res.ok) return null;
-    return res.json();
-  }
-
-  async function refreshSession(refreshToken) {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-    if (!res.ok) return null;
-    return res.json();
+    prefillSavedLogin();
   }
 
   async function handleLogin(email, password) {
@@ -105,6 +119,12 @@
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(data.msg || data.error_description || data.error || 'Email atau password salah.');
+    }
+
+    if (rememberInput && rememberInput.checked) {
+      saveCredentials(email, password);
+    } else {
+      clearCredentials();
     }
 
     saveSession({
@@ -129,46 +149,17 @@
       } catch (_) {}
     }
     clearSession();
-    if (passwordInput) passwordInput.value = '';
     setMsg('');
     lockApp();
   }
 
-  async function restoreSession() {
-    const saved = loadSession();
-    if (!saved || !saved.access_token) {
-      lockApp();
-      return;
-    }
-    try {
-      let active = saved;
-      let user = await fetchCurrentUser(active.access_token);
-      if (!user && active.refresh_token) {
-        const refreshed = await refreshSession(active.refresh_token);
-        if (refreshed && refreshed.access_token) {
-          active = {
-            access_token: refreshed.access_token,
-            refresh_token: refreshed.refresh_token,
-            user: refreshed.user || active.user,
-          };
-          user = await fetchCurrentUser(active.access_token);
-        }
-      }
-      if (user && user.id) {
-        active.user = user;
-        saveSession(active);
-        unlockApp(user);
-        return;
-      }
-      clearSession();
-      lockApp();
-    } catch (_) {
-      clearSession();
-      lockApp();
-    }
-  }
-
   if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
+
+  if (rememberInput) {
+    rememberInput.addEventListener('change', () => {
+      if (!rememberInput.checked) clearCredentials();
+    });
+  }
 
   if (form) {
     form.addEventListener('submit', async (e) => {
@@ -191,6 +182,7 @@
     });
   }
 
-  restoreSession();
+  // Always show Login screen every time the app is opened
+  lockApp();
   global.TakasayAuth = { handleLogout };
 })(window);

@@ -450,6 +450,8 @@
 
   async function renderTradingViewWidget() {
     if (!tvMode) return;
+    const rect = tvPane.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
     const symMeta = SYMBOLS.find((s) => s.id === currentSymbol) || SYMBOLS[0];
     const tfMeta = TIMEFRAMES.find((t) => t.id === currentTf) || TIMEFRAMES[2];
     tvWidgetContainer.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:13px;">Memuat grafik Live TradingView...</div>';
@@ -708,6 +710,15 @@
     if (currentCandles.length) chart.render();
     if (mtfEnabled && htfCandles.length) htfChart.render();
   }, 1000);
+
+  window.addEventListener('takasay:unlocked', () => {
+    if (tvMode) {
+      renderTradingViewWidget();
+    } else {
+      chart.resize();
+      if (mtfEnabled) htfChart.resize();
+    }
+  });
 
   updateMtfButtonText();
   applyChartMode();
