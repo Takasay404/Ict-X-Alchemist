@@ -685,6 +685,133 @@
   }
 
   /**
+   * Super-Accurate Support & Resistance (SNR) Zone Engine
+   * Combines: Swing Wicks + Body Rejections + Multi-touch Clustering +
+   *           RBS/SBR Role-Reversal (Swap Zone) Detection + Strength Score
+   */
+  function detectSuperSNR(candles, swings, atr) {
+    if (!candles || candles.length < 20 || atr <= 0) return [];
+    const tol = Math.max(atr * 0.30, 1e-8);
+    const halfZone = Math.max(atr * 0.14, 1e-8);
+    const currentPrice = candles[candles.length - 1].close;
+
+    // Collect high-signal pivot candidates (wicks + bodies)
+    const candidates = [];
+    const addPivot = (p, side, idx) => {
+      const c = candles[idx];
+      if (!c) return;
+      const barRange = Math.max(c.high - c.low, 1e-8);
+      const wick = side === 'R'
+        ? c.high - Math.max(c.open, c.close)
+        : Math.min(c.open, c.close) - c.low;
+      const wickRatio = Math.max(0, Math.min(1, wick / barRange));
+      candidates.push({ price: p, side, index: idx, wickRatio });
+    };
+
+    swings.highs.slice(-28).forEach((h) => {
+      addPivot(h.price, 'R', h.index);
+      addPivot(h.bodyPrice, 'R', h.index);
+    });
+    swings.lows.slice(-28).forEach((l) => {
+      addPivot(l.price, 'S', l.index);
+      addPivot(l.bodyPrice, 'S', l.index);
+    });
+
+    // Cluster nearby candidates into SNR zones
+    const clusters = [];
+    for (const pt of candidates) {
+      const match = clusters.find((cl) => Math.abs(cl.avgPrice - pt.price) <= tol);
+      if (match) {
+        const n = match.count;
+        match.avgPrice = (match.avgPrice * n + pt.price) / (n + 1);
+        match.count += 1;
+        match.wickSum += pt.wickRatio;
+        match.rCount += pt.side === 'R' ? 1 : 0;
+        match.sCount += pt.side === 'S' ? 1 : 0;
+        match.index = Math.max(match.index, pt.index);
+        match.firstIndex = Math.min(match.firstIndex, pt.index);
+      } else {
+        clusters.push({
+          avgPrice: pt.price,
+          count: 1,
+          wickSum: pt.wickRatio,
+          rCount: pt.side === 'R' ? 1 : 0,
+          sCount: pt.side === 'S' ? 1 : 0,
+          index: pt.index,
+          firstIndex: pt.index,
+        });
+      }
+    }
+
+    // Score & evaluate role reversal (RBS / SBR) and retests
+    const zones = clusters.map((cl) => {
+      const price = cl.avgPrice;
+      const top = price + halfZone;
+      const bottom = price - halfZone;
+      let touches = 0;
+      let brokeAbove = false;
+      let brokeBelow = false;
+      let heldAbove = 0;
+      let heldBelow = 0;
+
+      for (let i = cl.firstIndex + 2; i < candles.length; i++) {
+        const c = candles[i];
+        const touched = c.high >= bottom && c.low <= top;
+        if (touched) touches++;
+        if (c.close > top) brokeAbove = true;
+        if (c.close < bottom) brokeBelow = true;
+        if (c.low <= top && c.close > top) heldAbove++;
+        if (c.high >= bottom && c.close < bottom) heldBelow++;
+      }
+
+      const isSwap = (cl.rCount > 0 && cl.sCount > 0) || (brokeAbove && heldAbove >= 1 && cl.rCount > 0) || (brokeBelow && heldBelow >= 1 && cl.sCount > 0);
+      const isSupportNow = currentPrice >= price;
+      let roleLabel = isSupportNow ? 'SUP' : 'RES';
+      if (isSwap) {
+        roleLabel = isSupportNow ? 'RBS' : 'SBR'; // Resistance Become Support / Support Become Resistance
+      }
+
+      const avgWick = cl.wickSum / Math.max(1, cl.count);
+      const recencyBonus = cl.index >= candles.length - 60 ? 12 : 0;
+      const distAtr = Math.abs(price - currentPrice) / atr;
+      const proxBonus = distAtr <= 6 ? Math.max(0, 18 - distAtr * 2.5) : 0;
+
+      // Strength 0..100
+      const rawScore =
+        Math.min(40, cl.count * 10) +
+        Math.min(20, touches * 4) +
+        (isSwap ? 18 : 0) +
+        avgWick * 15 +
+        recencyBonus +
+        proxBonus;
+      const strength = Math.max(20, Math.min(99, Math.round(rawScore)));
+
+      return {
+        kind: isSupportNow ? 'S' : 'R',
+        roleLabel,
+        isSwap,
+        price,
+        top,
+        bottom,
+        touches: Math.max(cl.count, touches),
+        strength,
+        fresh: touches <= 1,
+        index: cl.firstIndex,
+      };
+    });
+
+    // Deduplicate overlapping final zones, keep strongest
+    zones.sort((a, b) => b.strength - a.strength);
+    const picked = [];
+    for (const z of zones) {
+      if (picked.some((p) => Math.abs(p.price - z.price) < tol * 1.15)) continue;
+      picked.push(z);
+      if (picked.length >= 6) break;
+    }
+    return picked.sort((a, b) => b.price - a.price);
+  }
+
+  /**
    * Main analyze function
    */
   function analyze(candles, options = {}) {
@@ -700,6 +827,7 @@
         trend: 'neutral',
         structureEvents: [],
         msnr: [],
+        snr: [],
         liquidity: [],
         sweeps: [],
         fvgs: [],
@@ -714,6 +842,7 @@
     const swings = detectSwings(candles, swingLen, swingLen);
     const struct = detectStructure(candles, swings, atr);
     const msnr = detectMSNRLevels(candles, swings, atr, freshMsnrOnly);
+    const snr = detectSuperSNR(candles, swings, atr);
     const liquidity = detectLiquidity(candles, swings, atr);
     const sweeps = detectSweeps(candles, swings);
     const fvgs = detectFVGs(candles, atr, fvgMinAtr);
@@ -728,6 +857,7 @@
       trend: struct.trend,
       structureEvents: struct.events,
       msnr,
+      snr,
       liquidity,
       sweeps,
       fvgs,

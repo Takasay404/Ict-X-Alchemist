@@ -23,6 +23,7 @@
 
   const TIMEFRAMES = [
     { id: '1m', label: 'M1', sec: 60, tdInterval: '1min', tvInterval: '1', cbGran: 60 },
+    { id: '3m', label: 'M3', sec: 180, tdInterval: '3min', tvInterval: '3', cbGran: 60, aggregateFactor: 3 },
     { id: '5m', label: 'M5', sec: 300, tdInterval: '5min', tvInterval: '5', cbGran: 300 },
     { id: '15m', label: 'M15', sec: 900, tdInterval: '15min', tvInterval: '15', cbGran: 900 },
     { id: '1h', label: 'H1', sec: 3600, tdInterval: '1h', tvInterval: '60', cbGran: 3600 },
@@ -60,7 +61,7 @@
       this.pollTimer = null;
       this.candles = [];
       this.symbolMeta = SYMBOLS[0];
-      this.tfMeta = TIMEFRAMES[2];
+      this.tfMeta = TIMEFRAMES[3];
       this.mode = 'idle'; // 'binance' | 'twelvedata' | 'webhook' | 'sim'
       this.phaseTicks = 0;
       this.simDrift = 1;
@@ -72,7 +73,7 @@
     }
 
     getTfMeta(id) {
-      return TIMEFRAMES.find((t) => t.id === id) || TIMEFRAMES[2];
+      return TIMEFRAMES.find((t) => t.id === id) || TIMEFRAMES[3];
     }
 
     stop() {
@@ -146,8 +147,8 @@
         if (!Array.isArray(raw) || raw.length < 10) throw new Error('Insufficient data');
 
         // Coinbase format: [time, low, high, open, close, volume], newest first
-        this.candles = raw
-          .slice(0, 260)
+        let bars = raw
+          .slice(0, 300)
           .reverse()
           .map((k) => ({
             time: Number(k[0]),
@@ -157,6 +158,26 @@
             close: parseFloat(k[4]),
             volume: parseFloat(k[5]) || 0,
           }));
+
+        // Aggregate 1m candles into M3 (3m) when needed
+        if (this.tfMeta.aggregateFactor && this.tfMeta.aggregateFactor > 1) {
+          const step = this.tfMeta.sec;
+          const grouped = new Map();
+          for (const b of bars) {
+            const bucket = Math.floor(b.time / step) * step;
+            const prev = grouped.get(bucket);
+            if (!prev) {
+              grouped.set(bucket, { ...b, time: bucket });
+            } else {
+              prev.high = Math.max(prev.high, b.high);
+              prev.low = Math.min(prev.low, b.low);
+              prev.close = b.close;
+              prev.volume += b.volume;
+            }
+          }
+          bars = Array.from(grouped.values()).sort((a, b) => a.time - b.time);
+        }
+        this.candles = bars.slice(-260);
 
         this.mode = 'coinbase';
         this.onHistory(this.candles, this.symbolMeta, this.tfMeta);

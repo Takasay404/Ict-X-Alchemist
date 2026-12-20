@@ -131,31 +131,35 @@ const server = http.createServer((req, res) => {
           res.end(JSON.stringify({ error: 'prompt required' }));
           return;
         }
+        const cleanKey = apiKey ? String(apiKey).trim() : '';
+        const isDirectGemini = /^AIza/i.test(cleanKey);
+        const safeModel = encodeURIComponent(model || 'gemini-helium');
         const rawBase = String(baseUrl || 'http://127.0.0.1:8045').trim().replace(/\/+$/, '');
         let target;
         try {
-          const safeModel = encodeURIComponent(model || 'gemini-2.5-flash');
-          target = new URL(`${rawBase}/v1beta/models/${safeModel}:generateContent`);
+          target = isDirectGemini
+            ? new URL(`https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent?key=${encodeURIComponent(cleanKey)}`)
+            : new URL(`${rawBase}/v1beta/models/${safeModel}:generateContent`);
           if (target.protocol !== 'http:' && target.protocol !== 'https:') {
             throw new Error('Protocol harus http:// atau https://');
           }
         } catch (uErr) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: `Base URL Antigravity tidak valid: ${uErr.message}` }));
+          res.end(JSON.stringify({ error: `Base URL AI Takasay tidak valid: ${uErr.message}` }));
           return;
         }
 
         const payload = JSON.stringify({
           contents: [{ parts: [{ text: String(prompt) }] }],
-          generationConfig: { temperature: 0.35, maxOutputTokens: 1024 },
+          generationConfig: { temperature: 0.35, maxOutputTokens: 2048 },
         });
 
         const headers = {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(payload),
         };
-        if (apiKey && String(apiKey).trim()) {
-          headers['Authorization'] = `Bearer ${String(apiKey).trim()}`;
+        if (!isDirectGemini && cleanKey) {
+          headers['Authorization'] = `Bearer ${cleanKey}`;
         }
 
         const client = target.protocol === 'https:' ? https : http;

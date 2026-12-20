@@ -43,6 +43,9 @@
   const zoomInBtn = document.getElementById('zoomInBtn');
   const zoomOutBtn = document.getElementById('zoomOutBtn');
   const layerBar = document.getElementById('layerBar');
+  const presetGroup = document.getElementById('presetGroup');
+  const snrList = document.getElementById('snrList');
+  const snrCount = document.getElementById('snrCount');
   const swingLenInput = document.getElementById('swingLenInput');
   const freshMsnrInput = document.getElementById('freshMsnrInput');
   const hudSymbol = document.getElementById('hudSymbol');
@@ -96,17 +99,17 @@
   let currentTf = '15m';
   let htfTf = '1h';
   let mtfEnabled = false;
-  let tvMode = false;
+  let tvMode = true;
   let tvScriptLoading = null;
 
   let currentCandles = [];
   let currentAnalysis = null;
   let currentMeta = SYMBOLS[0];
-  let currentTfMeta = TIMEFRAMES[2];
+  let currentTfMeta = TIMEFRAMES[3];
 
   let htfCandles = [];
   let htfAnalysis = null;
-  let htfTfMeta = TIMEFRAMES[3];
+  let htfTfMeta = TIMEFRAMES[4];
 
   let soundEnabled = false;
   let lastSignalKey = '';
@@ -246,6 +249,26 @@
     aiBullets.innerHTML = items.join('');
   }
 
+  function renderSnrPanel() {
+    if (!snrList || !currentAnalysis) return;
+    const zones = currentAnalysis.snr || [];
+    snrCount.textContent = `${zones.length} Zona`;
+    if (!zones.length) {
+      snrList.innerHTML = '<li class="snr-empty">Belum ada zona SNR kuat.</li>';
+      return;
+    }
+    snrList.innerHTML = zones
+      .map((z) => {
+        const cls = z.isSwap ? 'swap' : z.kind === 'S' ? 'sup' : 'res';
+        return `<li class="snr-item ${cls}">
+          <span class="snr-role">${z.roleLabel}</span>
+          <strong class="snr-price">${fmt(z.price)}</strong>
+          <span class="snr-meta">${z.touches}x · ${z.strength}%</span>
+        </li>`;
+      })
+      .join('');
+  }
+
   function renderSidebar() {
     const setup = currentAnalysis && currentAnalysis.setup;
     if (!setup) return;
@@ -278,6 +301,7 @@
       )
       .join('');
 
+    renderSnrPanel();
     renderMtfAlignment();
     renderAIUltra();
     updateRiskCalc();
@@ -535,6 +559,33 @@
     reconnectAll();
   });
 
+  // Quick Feature Presets (Semua / Fokus SNR / ICT / Polos)
+  const LAYER_PRESETS = {
+    all: { snr: true, msnr: true, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
+    snr: { snr: true, msnr: true, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: true },
+    ict: { snr: false, msnr: false, fvg: true, ob: true, structure: true, liquidity: true, sweeps: true, pdZone: true, killzones: true, setupBox: true },
+    clean: { snr: false, msnr: false, fvg: false, ob: false, structure: false, liquidity: false, sweeps: false, pdZone: false, killzones: false, setupBox: false },
+  };
+
+  if (presetGroup) {
+    presetGroup.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        const cfg = LAYER_PRESETS[key];
+        if (!cfg) return;
+        presetGroup.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        chart.setLayers(cfg);
+        htfChart.setLayers({ ...cfg, setupBox: false, sweeps: false });
+        layerBar.querySelectorAll('.layer-btn').forEach((lb) => {
+          const lk = lb.dataset.layer;
+          if (lk in cfg) lb.classList.toggle('active', Boolean(cfg[lk]));
+        });
+        pushLog('signal', `Preset fitur: ${btn.textContent}`);
+      });
+    });
+  }
+
   // Layer Toggle Buttons (syncs to both HTF & LTF charts)
   layerBar.querySelectorAll('.layer-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -580,7 +631,7 @@
     const cfg = AIUltra.loadAIConfig();
     agBaseUrlInput.value = cfg.baseUrl || AIUltra.DEFAULT_ANTIGRAVITY_URL;
     geminiKeyInput.value = cfg.apiKey || '';
-    geminiModelSelect.value = cfg.model || 'gemini-2.5-flash';
+    geminiModelSelect.value = cfg.model || 'gemini-helium';
     aiModal.classList.remove('hidden');
   }
   function closeAiModal() {
@@ -595,17 +646,17 @@
     AIUltra.saveAIConfig({
       baseUrl: agBaseUrlInput.value.trim() || AIUltra.DEFAULT_ANTIGRAVITY_URL,
       apiKey: geminiKeyInput.value.trim(),
-      model: geminiModelSelect.value.trim() || 'gemini-2.5-flash',
+      model: geminiModelSelect.value.trim() || 'gemini-helium',
     });
     closeAiModal();
-    pushLog('signal', `Antigravity diset: ${geminiModelSelect.value.trim() || 'gemini-2.5-flash'}`);
+    pushLog('signal', `AI Takasay diset: ${geminiModelSelect.value.trim() || 'gemini-helium'}`);
   });
   clearAiBtn.addEventListener('click', () => {
     agBaseUrlInput.value = AIUltra.DEFAULT_ANTIGRAVITY_URL;
     geminiKeyInput.value = '';
-    geminiModelSelect.value = 'gemini-2.5-flash';
-    AIUltra.saveAIConfig({ baseUrl: AIUltra.DEFAULT_ANTIGRAVITY_URL, apiKey: '', model: 'gemini-2.5-flash' });
-    pushLog('signal', 'Konfigurasi Antigravity direset');
+    geminiModelSelect.value = 'gemini-helium';
+    AIUltra.saveAIConfig({ baseUrl: AIUltra.DEFAULT_ANTIGRAVITY_URL, apiKey: '', model: 'gemini-helium' });
+    pushLog('signal', 'Konfigurasi AI Takasay direset');
   });
 
   async function runGeminiAsk() {
@@ -613,7 +664,7 @@
     aiAskBtn.disabled = true;
     aiAskBtn.textContent = '...';
     aiCloudResp.classList.remove('hidden');
-    aiCloudResp.textContent = 'AI Ultra (Antigravity) sedang menganalisis chart & struktur pasar...';
+    aiCloudResp.textContent = 'AI Takasay (Gemini Helium) sedang menganalisis chart & struktur pasar...';
     try {
       const text = await AIUltra.askAntigravity({
         candles: currentCandles,
@@ -625,7 +676,7 @@
         question: aiQuestionInput.value,
       });
       aiCloudResp.textContent = text;
-      pushLog('signal', 'Analisis Antigravity AI Ultra selesai');
+      pushLog('signal', 'Analisis AI Takasay selesai');
     } catch (err) {
       aiCloudResp.textContent = `⚠ ${err.message}`;
     } finally {
@@ -658,5 +709,6 @@
   }, 1000);
 
   updateMtfButtonText();
+  applyChartMode();
   feed.connect(currentSymbol, currentTf);
 })();

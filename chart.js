@@ -45,6 +45,7 @@
       this.timezone = 'WIB'; // 'WIB' | 'UTC'
 
       this.layers = {
+        snr: true,
         msnr: true,
         fvg: true,
         ob: true,
@@ -508,6 +509,44 @@
           ctx.textAlign = 'left';
           const tag = fvg.mitigated ? 'FVG (MIT)' : 'FVG';
           ctx.fillText(tag, x1 + 4, Math.min(y2 - 2, y1 + 10));
+        }
+      }
+
+      // 5b. Super-Accurate SNR Zones (SUP / RES / RBS / SBR)
+      if (this.layers.snr && this.analysis && this.analysis.snr) {
+        for (const z of this.analysis.snr) {
+          const yTop = yForPrice(z.top);
+          const yBot = yForPrice(z.bottom);
+          const yMid = yForPrice(z.price);
+          if (yBot < plotT || yTop > plotB) continue;
+          const isSup = z.kind === 'S';
+          const bandColor = z.isSwap
+            ? 'rgba(250, 204, 21, 0.14)'
+            : isSup
+              ? 'rgba(20, 184, 166, 0.14)'
+              : 'rgba(244, 63, 94, 0.14)';
+          const lineColor = z.isSwap ? '#facc15' : isSup ? '#2dd4bf' : '#fb7185';
+          const x1 = Math.max(plotL, xForIndex(z.index));
+          const h = Math.max(3, yBot - yTop);
+
+          ctx.fillStyle = bandColor;
+          ctx.fillRect(x1, yTop, plotR - x1, h);
+
+          ctx.save();
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = z.strength >= 75 ? 1.8 : 1.1;
+          if (!z.isSwap && !z.fresh) ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, yMid);
+          ctx.lineTo(plotR, yMid);
+          ctx.stroke();
+          ctx.restore();
+
+          const tag = `${z.roleLabel} ${z.strength}% (${z.touches}x)`;
+          ctx.fillStyle = lineColor;
+          ctx.font = '700 9px monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(tag, plotR - 6, isSup ? yBot + 10 : yTop - 3);
         }
       }
 

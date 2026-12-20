@@ -22,14 +22,14 @@
         return {
           baseUrl: (parsed.baseUrl || DEFAULT_ANTIGRAVITY_URL).trim(),
           apiKey: (parsed.apiKey != null ? parsed.apiKey : parsed.geminiKey || '').trim(),
-          model: (parsed.model || 'gemini-2.5-flash').trim(),
+          model: (parsed.model || 'gemini-helium').trim(),
         };
       }
     } catch (_) {}
     return {
       baseUrl: DEFAULT_ANTIGRAVITY_URL,
       apiKey: '',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
     };
   }
 
@@ -240,7 +240,7 @@
     const cfg = loadAIConfig();
     const baseUrl = (cfg.baseUrl || DEFAULT_ANTIGRAVITY_URL).trim().replace(/\/+$/, '');
     const apiKey = (cfg.apiKey || '').trim();
-    const model = (cfg.model || 'gemini-2.5-flash').trim();
+    const model = (cfg.model || 'gemini-helium').trim();
     const prompt = buildSnapshotPrompt(params);
 
     // 1) Try local server proxy (/api/ai) first when served over http(s)
@@ -255,7 +255,7 @@
         if (res.ok) {
           if (data.text) return data.text;
           if (data.error) throw new Error(data.error);
-          throw new Error('Respon Antigravity kosong.');
+          throw new Error('Respon AI Takasay kosong.');
         }
         if (res.status !== 404) {
           throw new Error(data.error || `Proxy HTTP ${res.status}`);
@@ -265,21 +265,27 @@
       }
     }
 
-    // 2) Direct Antigravity Manager Gemini-compatible endpoint fallback
+    // 2) Direct Gemini API (for AIza... keys) or Antigravity Manager fallback
+    const isDirectGemini = /^AIza/i.test(apiKey);
     const headers = { 'Content-Type': 'application/json' };
-    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-    const url = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    let url;
+    if (isDirectGemini) {
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    } else {
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+      url = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    }
     const res = await fetch(url, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.35, maxOutputTokens: 1024 },
+        generationConfig: { temperature: 0.35, maxOutputTokens: 2048 },
       }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error((json.error && json.error.message) || json.message || `Antigravity HTTP ${res.status}`);
+      throw new Error((json.error && json.error.message) || json.message || `AI Takasay HTTP ${res.status}`);
     }
     const parts = json?.candidates?.[0]?.content?.parts || [];
     const text = parts
@@ -287,7 +293,7 @@
       .map((p) => p.text)
       .join('\n')
       .trim();
-    if (!text) throw new Error('Respon Antigravity kosong.');
+    if (!text) throw new Error('Respon AI Takasay kosong.');
     return text;
   }
 
