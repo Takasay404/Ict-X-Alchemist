@@ -1,0 +1,12 @@
+{
+  "name": "ict-alchemist-terminal",
+  "version": "1.0.0",
+  "description": "TradingView-style dashboard + Webhook receiver untuk metode ICT Alchemist",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

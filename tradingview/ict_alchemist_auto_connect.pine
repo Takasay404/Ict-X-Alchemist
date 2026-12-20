@@ -1,0 +1,35 @@
+//@version=5
+indicator("ICT Alchemist Auto-Connect Engine", overlay=true, max_boxes_count=100, max_lines_count=100)
+
+useKillzone = input.bool(true, "Filter Sesi Killzone (WIB)")
+lookback    = input.int(10, "Swing Lookback")
+
+inLondon = not na(time(timeframe.period, "0200-0500", "America/New_York"))
+inNY     = not na(time(timeframe.period, "0700-1000", "America/New_York"))
+inSilver = not na(time(timeframe.period, "1000-1100", "America/New_York"))
+isKillzone = not useKillzone or (inLondon or inNY or inSilver)
+
+swingHigh = ta.highest(high[1], lookback)
+swingLow  = ta.lowest(low[1], lookback)
+bullSweep = low < swingLow and close > swingLow
+bearSweep = high > swingHigh and close < swingHigh
+
+bullFVG = low > high[2] and close[1] > open[1]
+bearFVG = high < low[2] and close[1] < open[1]
+
+validBuy  = isKillzone and bullFVG and (bullSweep[1] or bullSweep[2] or bullSweep)
+validSell = isKillzone and bearFVG and (bearSweep[1] or bearSweep[2] or bearSweep)
+
+buySL  = low[1]
+buyTP  = close + (close - buySL) * 3
+sellSL = high[1]
+sellTP = close - (sellSL - close) * 3
+
+plotshape(validBuy, title="BUY Signal", location=location.belowbar, color=color.green, style=shape.triangleup, size=size.small, text="ALC BUY")
+plotshape(validSell, title="SELL Signal", location=location.abovebar, color=color.red, style=shape.triangledown, size=size.small, text="ALC SELL")
+
+if validBuy
+    alert('{"strategy":"ICT_ALCHEMIST","symbol":"' + syminfo.ticker + '","action":"BUY","price":' + str.tostring(close) + ',"sl":' + str.tostring(buySL) + ',"tp":' + str.tostring(buyTP) + ',"timeframe":"' + timeframe.period + '"}', alert.freq_once_per_bar_close)
+
+if validSell
+    alert('{"strategy":"ICT_ALCHEMIST","symbol":"' + syminfo.ticker + '","action":"SELL","price":' + str.tostring(close) + ',"sl":' + str.tostring(sellSL) + ',"tp":' + str.tostring(sellTP) + ',"timeframe":"' + timeframe.period + '"}', alert.freq_once_per_bar_close)
