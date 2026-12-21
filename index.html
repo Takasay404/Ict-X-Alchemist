@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ICT x Alchemist — Real-Time Indicator Chart</title>
-  <link rel="stylesheet" href="styles.css?v=20261221d" />
+  <link rel="stylesheet" href="styles.css?v=20261221e" />
 </head>
 <body>
   <!-- Login Gate (Supabase Auth — Akun dibuat manual oleh admin) -->
@@ -179,6 +179,7 @@
       </div>
       <div class="modal-body">
         <div class="settings-grid">
+          <button id="copyPineBtn" class="btn-chip settings-btn" style="grid-column:span 2;border-color:rgba(168,85,247,0.55);color:#e9d5ff;" title="Salin rumus ICT × Alchemist ke clipboard untuk Pine Editor TradingView">📋 Copy Rumus Pine Script (TradingView)</button>
           <button id="connectorBtn" class="btn-chip settings-btn" title="Atur API Key Twelve Data / TradingView Webhook">API / Webhook</button>
           <button id="tzToggle" class="btn-chip settings-btn" title="Ganti Zona Waktu">WIB (UTC+7)</button>
           <button id="soundToggle" class="btn-chip settings-btn" title="Notifikasi Suara Setup">Suara: OFF</button>
@@ -287,11 +288,12 @@
     </div>
   </div>
 
-  <script src="indicator.js?v=20261221d"></script>
-  <script src="ai-ultra.js?v=20261221d"></script>
-  <script src="datafeed.js?v=20261221d"></script>
-  <script src="chart.js?v=20261221d"></script>
-  <script src="auth.js?v=20261221d"></script>
-  <script src="app.js?v=20261221d"></script>
+  <script src="pine-script.js?v=20261221e"></script>
+  <script src="indicator.js?v=20261221e"></script>
+  <script src="ai-ultra.js?v=20261221e"></script>
+  <script src="datafeed.js?v=20261221e"></script>
+  <script src="chart.js?v=20261221e"></script>
+  <script src="auth.js?v=20261221e"></script>
+  <script src="app.js?v=20261221e"></script>
 </body>
 </html>

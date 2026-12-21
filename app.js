@@ -485,6 +485,7 @@
         enable_publishing: false,
         allow_symbol_change: true,
         hide_side_toolbar: true,
+        studies: ['MAExp@tv-basicstudies', 'RSI@tv-basicstudies'],
         container_id: 'tv_chart_inner',
       });
     } catch (err) {
@@ -548,6 +549,27 @@
 
   function closeConnectorModal() {
     connectorModal.classList.add('hidden');
+  }
+
+  const copyPineBtn = document.getElementById('copyPineBtn');
+  if (copyPineBtn) {
+    copyPineBtn.addEventListener('click', async () => {
+      const code = window.TAKASAY_PINE_SCRIPT || '';
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        copyPineBtn.textContent = '✓ Tersalin! Paste di Pine Editor';
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        copyPineBtn.textContent = '✓ Tersalin! Paste di Pine Editor';
+      }
+      setTimeout(() => { copyPineBtn.textContent = '📋 Copy Rumus Pine Script (TradingView)'; }, 2600);
+    });
   }
 
   if (settingsBtn && settingsModal) {

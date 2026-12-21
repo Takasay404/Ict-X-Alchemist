@@ -1,25 +1,42 @@
 //@version=5
-indicator("ICT x Alchemist — Takasay PRO", overlay=true, max_boxes_count=50, max_lines_count=50, max_labels_count=50)
+indicator("ICT x Alchemist — Takasay PRO v2", overlay=true, max_boxes_count=100, max_lines_count=100, max_labels_count=100)
 
 // ============================================================================
-// ICT x Alchemist (MSNR, QML, V/A-Shape, Engulfing, FVG, EMA 21/50, BUY/SELL)
-// Paste ke TradingView -> Pine Editor -> Tambahkan ke chart
+// ICT × ALCHEMIST — TAKASAY PRO v2 (TradingView Pine Script v5)
+// Fitur: QML-B/S, V/A-Shape, +EG/-EG, MSNR, FVG, OB, BOS/MSS, Sweep BSL/SSL,
+//        Killzones, EMA 21/50, BUY/SELL Confluence Score, Tabel Entry/SL/TP1-3
 // ============================================================================
-swingLen   = input.int(3, "Swing Length", minval=2, maxval=10)
-showFVG    = input.bool(true, "Tampilkan FVG")
-showMSNR   = input.bool(true, "Tampilkan MSNR")
-showAlc    = input.bool(true, "Tampilkan Alchemist (QML / EG)")
-showEMA    = input.bool(true, "Tampilkan EMA 21 / 50")
-showTable  = input.bool(true, "Tampilkan Tabel Entry / SL / TP1-TP3")
-rr1        = input.float(2.0, "TP1 R:R", step=0.5)
-rr2        = input.float(3.0, "TP2 R:R", step=0.5)
-rr3        = input.float(4.5, "TP3 R:R", step=0.5)
+swingLen   = input.int(3, "Swing Length", minval=2, maxval=10, group="Pengaturan Utama")
+showAlc    = input.bool(true, "Alchemist (QML / V-A / EG)", group="Toggle Layer")
+showMSNR   = input.bool(true, "MSNR Levels", group="Toggle Layer")
+showStruct = input.bool(true, "Struktur BOS / MSS", group="Toggle Layer")
+showFVG    = input.bool(true, "FVG + CE (50%)", group="Toggle Layer")
+showOB     = input.bool(true, "Order Block (OB)", group="Toggle Layer")
+showSweep  = input.bool(true, "Sweep BSL / SSL", group="Toggle Layer")
+showKZ     = input.bool(false, "Killzone (London / NY)", group="Toggle Layer")
+showEMA    = input.bool(true, "EMA 21 / 50 Trend Filter", group="Toggle Layer")
+showTable  = input.bool(true, "Tabel Sinyal Entry / SL / TP1-TP3", group="Toggle Layer")
+
+rr1        = input.float(2.0, "TP1 (R:R)", step=0.5, group="Target & Risiko")
+rr2        = input.float(3.0, "TP2 (R:R)", step=0.5, group="Target & Risiko")
+rr3        = input.float(4.5, "TP3 (R:R)", step=0.5, group="Target & Risiko")
+minScore   = input.int(5, "Skor Minimal Sinyal (1–8)", minval=3, maxval=8, group="Target & Risiko")
 
 atr = ta.atr(14)
 ema21 = ta.ema(close, 21)
 ema50 = ta.ema(close, 50)
+emaBull = close > ema21 and ema21 > ema50
+emaBear = close < ema21 and ema21 < ema50
 plot(showEMA ? ema21 : na, "EMA 21", color=color.new(#38bdf8, 15), linewidth=1)
 plot(showEMA ? ema50 : na, "EMA 50", color=color.new(#a855f7, 15), linewidth=2)
+
+// Killzones (UTC)
+hUtc = hour(time, "UTC")
+inLondon = hUtc >= 7 and hUtc < 10
+inNYAM   = hUtc >= 12 and hUtc < 15
+inNYPM   = hUtc >= 18 and hUtc < 20
+inKZ     = inLondon or inNYAM or inNYPM
+bgcolor(showKZ and inLondon ? color.new(#38bdf8, 92) : showKZ and inNYAM ? color.new(#a855f7, 91) : showKZ and inNYPM ? color.new(#f59e0b, 92) : na)
 
 // Swings
 ph = ta.pivothigh(high, swingLen, swingLen)
@@ -27,85 +44,158 @@ pl = ta.pivotlow(low, swingLen, swingLen)
 
 var float lastPH = na
 var float prevPH = na
+var int   lastPHBar = na
 var float lastPL = na
 var float prevPL = na
-var int trend = 0
+var int   lastPLBar = na
+var int   trend = 0
 
 if not na(ph)
     prevPH := lastPH
     lastPH := ph
+    lastPHBar := bar_index - swingLen
     if showMSNR
-        line.new(bar_index - swingLen, ph, bar_index + 18, ph, color=color.new(#f97316, 25), style=line.style_dashed)
+        line.new(lastPHBar, ph, bar_index + 16, ph, color=color.new(#f97316, 30), style=line.style_dashed, width=1)
 
 if not na(pl)
     prevPL := lastPL
     lastPL := pl
+    lastPLBar := bar_index - swingLen
     if showMSNR
-        line.new(bar_index - swingLen, pl, bar_index + 18, pl, color=color.new(#38bdf8, 25), style=line.style_dashed)
+        line.new(lastPLBar, pl, bar_index + 16, pl, color=color.new(#38bdf8, 30), style=line.style_dashed, width=1)
 
-if not na(lastPH) and ta.crossover(close, lastPH)
+// BOS / MSS
+bullBreak = not na(lastPH) and ta.crossover(close, lastPH)
+bearBreak = not na(lastPL) and ta.crossunder(close, lastPL)
+bullMSS = bullBreak and trend == -1
+bearMSS = bearBreak and trend == 1
+bullBOS = bullBreak and trend == 1
+bearBOS = bearBreak and trend == -1
+if bullBreak
     trend := 1
-if not na(lastPL) and ta.crossunder(close, lastPL)
+    if showStruct and not na(lastPHBar)
+        line.new(lastPHBar, lastPH, bar_index, lastPH, color=bullMSS ? #4ade80 : color.new(#22c55e, 35), width=bullMSS ? 2 : 1)
+        label.new(bar_index, high, bullMSS ? "MSS ↑" : "BOS ↑", style=label.style_label_down, color=color.new(#16a34a, 20), textcolor=color.white, size=size.tiny)
+if bearBreak
     trend := -1
+    if showStruct and not na(lastPLBar)
+        line.new(lastPLBar, lastPL, bar_index, lastPL, color=bearMSS ? #f87171 : color.new(#ef4444, 35), width=bearMSS ? 2 : 1)
+        label.new(bar_index, low, bearMSS ? "MSS ↓" : "BOS ↓", style=label.style_label_up, color=color.new(#dc2626, 20), textcolor=color.white, size=size.tiny)
 
-// Fair Value Gap (FVG)
-bullFVG = low > high[2] and (low - high[2]) > atr * 0.22
-bearFVG = high < low[2] and (low[2] - high) > atr * 0.22
+// Liquidity Sweeps (Stop Hunt BSL / SSL)
+sweepBSL = not na(lastPH) and high > lastPH and close < lastPH
+sweepSSL = not na(lastPL) and low < lastPL and close > lastPL
+plotshape(showSweep and sweepBSL, title="Sweep BSL", text="SWP BSL", style=shape.triangledown, location=location.abovebar, color=#facc15, textcolor=#facc15, size=size.tiny)
+plotshape(showSweep and sweepSSL, title="Sweep SSL", text="SWP SSL", style=shape.triangleup, location=location.belowbar, color=#facc15, textcolor=#facc15, size=size.tiny)
+
+// Fair Value Gap (FVG) + Order Block (OB)
+bullFVG = low > high[2] and (low - high[2]) >= atr * 0.22
+bearFVG = high < low[2] and (low[2] - high) >= atr * 0.22
 if showFVG and bullFVG
-    box.new(bar_index - 2, low, bar_index + 10, high[2], bgcolor=color.new(#22c55e, 82), border_color=color.new(#22c55e, 45))
+    box.new(bar_index - 2, low, bar_index + 12, high[2], bgcolor=color.new(#22c55e, 84), border_color=color.new(#22c55e, 45))
 if showFVG and bearFVG
-    box.new(bar_index - 2, low[2], bar_index + 10, high, bgcolor=color.new(#ef4444, 82), border_color=color.new(#ef4444, 45))
+    box.new(bar_index - 2, low[2], bar_index + 12, high, bgcolor=color.new(#ef4444, 84), border_color=color.new(#ef4444, 45))
 
-// Alchemist Engulfing (+EG / -EG)
+if showOB and bullBreak and close[1] < open[1]
+    box.new(bar_index - 1, high[1], bar_index + 14, low[1], bgcolor=color.new(#38bdf8, 82), border_color=color.new(#38bdf8, 45))
+if showOB and bearBreak and close[1] > open[1]
+    box.new(bar_index - 1, high[1], bar_index + 14, low[1], bgcolor=color.new(#a855f7, 82), border_color=color.new(#a855f7, 45))
+
+// Alchemist: Engulfing (+EG / -EG), QML, V/A-Shape
 body = math.abs(close - open)
-bullEG = close[1] < open[1] and close > open and close >= open[1] and open <= close[1] and body >= atr * 0.6
-bearEG = close[1] > open[1] and close < open and close <= open[1] and open >= close[1] and body >= atr * 0.6
+bullEG = close[1] < open[1] and close > open and close >= open[1] and open <= close[1] and body >= atr * 0.55
+bearEG = close[1] > open[1] and close < open and close <= open[1] and open >= close[1] and body >= atr * 0.55
 plotshape(showAlc and bullEG, title="+EG", text="+EG", style=shape.labelup, location=location.belowbar, color=color.new(#22c55e, 15), textcolor=color.white, size=size.tiny)
 plotshape(showAlc and bearEG, title="-EG", text="-EG", style=shape.labeldown, location=location.abovebar, color=color.new(#ef4444, 15), textcolor=color.white, size=size.tiny)
 
-// QML Pattern Hint (Bearish: Higher High after Lower Low; Bullish: Lower Low after Higher High)
-bullQML = not na(prevPL) and not na(lastPL) and not na(prevPH) and not na(lastPH) and lastPH > prevPH and lastPL < prevPL
-bearQML = not na(prevPL) and not na(lastPL) and not na(prevPH) and not na(lastPH) and lastPL < prevPL and lastPH > prevPH
+bullQML = not na(prevPH) and not na(lastPH) and not na(prevPL) and not na(lastPL) and lastPL < prevPL and lastPH > prevPH and close > prevPL
+bearQML = not na(prevPH) and not na(lastPH) and not na(prevPL) and not na(lastPL) and lastPH > prevPH and lastPL < prevPL and close < prevPH
+if showAlc and bullQML and bullBreak
+    label.new(bar_index, low - atr * 0.5, "QML-B", style=label.style_label_up, color=color.new(#06b6d4, 15), textcolor=color.white, size=size.tiny)
+if showAlc and bearQML and bearBreak
+    label.new(bar_index, high + atr * 0.5, "QML-S", style=label.style_label_down, color=color.new(#e879f9, 15), textcolor=color.white, size=size.tiny)
 
-// Confluence BUY / SELL Signal (ICT x Alchemist)
-emaBull = close > ema21 and ema21 > ema50
-emaBear = close < ema21 and ema21 < ema50
-buySignal  = (trend == 1 and bullEG and emaBull) or (bullFVG and emaBull and bullEG)
-sellSignal = (trend == -1 and bearEG and emaBear) or (bearFVG and emaBear and bearEG)
+isVShape = not na(pl) and (high[swingLen * 2] - pl) >= atr * 1.4 and (high - pl) >= atr * 1.4
+isAShape = not na(ph) and (ph - low[swingLen * 2]) >= atr * 1.4 and (ph - low) >= atr * 1.4
+if showAlc and isVShape
+    label.new(bar_index - swingLen, pl, "V", style=label.style_none, textcolor=#2dd4bf, size=size.small)
+if showAlc and isAShape
+    label.new(bar_index - swingLen, ph, "A", style=label.style_none, textcolor=#fb7185, size=size.small)
 
-plotshape(buySignal, title="BUY ICT x Alchemist", text="BUY", style=shape.labelup, location=location.belowbar, color=#16a34a, textcolor=color.white, size=size.small)
-plotshape(sellSignal, title="SELL ICT x Alchemist", text="SELL", style=shape.labeldown, location=location.abovebar, color=#dc2626, textcolor=color.white, size=size.small)
+// 8-Point Confluence Score (ICT x Alchemist)
+var int lastBullSwp = -100
+var int lastBearSwp = -100
+var int lastBullFVG = -100
+var int lastBearFVG = -100
+var int lastBullEG  = -100
+var int lastBearEG  = -100
+if sweepSSL
+    lastBullSwp := bar_index
+if sweepBSL
+    lastBearSwp := bar_index
+if bullFVG
+    lastBullFVG := bar_index
+if bearFVG
+    lastBearFVG := bar_index
+if bullEG
+    lastBullEG := bar_index
+if bearEG
+    lastBearEG := bar_index
 
-// Dynamic Entry / SL / TP1 / TP2 / TP3 Table
+rngHigh = ta.highest(high, 80)
+rngLow  = ta.lowest(low, 80)
+eqPrice = (rngHigh + rngLow) * 0.5
+inDiscount = close < eqPrice
+inPremium  = close > eqPrice
+
+bullScore = (trend == 1 ? 1 : 0) + (emaBull ? 1 : 0) + (inDiscount ? 1 : 0) + (inKZ ? 1 : 0) + (bar_index - lastBullSwp <= 20 ? 1 : 0) + (bar_index - lastBullFVG <= 15 ? 1 : 0) + (bar_index - lastBullEG <= 12 ? 1 : 0) + (bullQML ? 1 : 0)
+bearScore = (trend == -1 ? 1 : 0) + (emaBear ? 1 : 0) + (inPremium ? 1 : 0) + (inKZ ? 1 : 0) + (bar_index - lastBearSwp <= 20 ? 1 : 0) + (bar_index - lastBearFVG <= 15 ? 1 : 0) + (bar_index - lastBearEG <= 12 ? 1 : 0) + (bearQML ? 1 : 0)
+
+var int lastSigBar = -100
+buySignal  = bullScore >= minScore and bullScore > bearScore and (bullEG or bullBreak or sweepSSL) and (bar_index - lastSigBar > 8)
+sellSignal = bearScore >= minScore and bearScore > bullScore and (bearEG or bearBreak or sweepBSL) and (bar_index - lastSigBar > 8)
+
 var string sigText = "WAIT"
-var float entryP = na
-var float slP = na
-var float tp1P = na
-var float tp2P = na
-var float tp3P = na
+var int    sigPct  = 0
+var float  entryP  = na
+var float  slP     = na
+var float  tp1P    = na
+var float  tp2P    = na
+var float  tp3P    = na
 
 if buySignal
+    lastSigBar := bar_index
     sigText := "BUY"
-    entryP := close
-    slP := math.min(low, low[1]) - atr * 0.4
-    float risk = math.max(entryP - slP, atr * 0.5)
-    tp1P := entryP + risk * rr1
-    tp2P := entryP + risk * rr2
-    tp3P := entryP + risk * rr3
+    sigPct  := math.round(bullScore * 100.0 / 8.0)
+    entryP  := close
+    slP     := math.min(low, low[1]) - atr * 0.4
+    float r = math.max(entryP - slP, atr * 0.5)
+    tp1P    := entryP + r * rr1
+    tp2P    := entryP + r * rr2
+    tp3P    := entryP + r * rr3
+    label.new(bar_index, low - atr * 0.9, "▲ BUY " + str.tostring(sigPct) + "%", style=label.style_label_up, color=#16a34a, textcolor=color.white, size=size.small)
 else if sellSignal
+    lastSigBar := bar_index
     sigText := "SELL"
-    entryP := close
-    slP := math.max(high, high[1]) + atr * 0.4
-    float risk = math.max(slP - entryP, atr * 0.5)
-    tp1P := entryP - risk * rr1
-    tp2P := entryP - risk * rr2
-    tp3P := entryP - risk * rr3
+    sigPct  := math.round(bearScore * 100.0 / 8.0)
+    entryP  := close
+    slP     := math.max(high, high[1]) + atr * 0.4
+    float r = math.max(slP - entryP, atr * 0.5)
+    tp1P    := entryP - r * rr1
+    tp2P    := entryP - r * rr2
+    tp3P    := entryP - r * rr3
+    label.new(bar_index, high + atr * 0.9, "▼ SELL " + str.tostring(sigPct) + "%", style=label.style_label_down, color=#dc2626, textcolor=color.white, size=size.small)
 
-var table panel = table.new(position.top_right, 2, 6, bgcolor=color.new(#050505, 10), border_width=1, border_color=color.new(#a855f7, 45))
+// Alert Conditions
+alertcondition(buySignal, title="ICT x Alchemist BUY", message="BUY {{ticker}} ({{interval}}) @ {{close}}")
+alertcondition(sellSignal, title="ICT x Alchemist SELL", message="SELL {{ticker}} ({{interval}}) @ {{close}}")
+
+// Pure Black AMOLED Dashboard Table
+var table panel = table.new(position.top_right, 2, 7, bgcolor=color.new(#000000, 5), border_width=1, border_color=color.new(#a855f7, 50))
 if showTable and barstate.islast
-    sigCol = sigText == "BUY" ? color.new(#16a34a, 0) : sigText == "SELL" ? color.new(#dc2626, 0) : color.new(#64748b, 0)
-    table.cell(panel, 0, 0, "ICT × ALCHEMIST", text_color=color.new(#e9d5ff, 0), text_size=size.small)
-    table.cell(panel, 1, 0, sigText, bgcolor=sigCol, text_color=color.white, text_size=size.small)
+    sigCol = sigText == "BUY" ? color.new(#16a34a, 0) : sigText == "SELL" ? color.new(#dc2626, 0) : color.new(#475569, 0)
+    table.cell(panel, 0, 0, "ICT × ALCHEMIST", text_color=#e9d5ff, text_size=size.small)
+    table.cell(panel, 1, 0, sigText == "WAIT" ? "WAIT" : sigText + " " + str.tostring(sigPct) + "%", bgcolor=sigCol, text_color=color.white, text_size=size.small)
     table.cell(panel, 0, 1, "ENTRY", text_color=color.silver, text_size=size.tiny)
     table.cell(panel, 1, 1, na(entryP) ? "—" : str.tostring(entryP, format.mintick), text_color=color.white, text_size=size.tiny)
     table.cell(panel, 0, 2, "SL", text_color=#fca5a5, text_size=size.tiny)
@@ -116,3 +206,5 @@ if showTable and barstate.islast
     table.cell(panel, 1, 4, na(tp2P) ? "—" : str.tostring(tp2P, format.mintick), text_color=#86efac, text_size=size.tiny)
     table.cell(panel, 0, 5, "TP3 (1:" + str.tostring(rr3) + ")", text_color=#4ade80, text_size=size.tiny)
     table.cell(panel, 1, 5, na(tp3P) ? "—" : str.tostring(tp3P, format.mintick), text_color=#4ade80, text_size=size.tiny)
+    table.cell(panel, 0, 6, "EMA 21/50", text_color=color.silver, text_size=size.tiny)
+    table.cell(panel, 1, 6, emaBull ? "BULLISH" : emaBear ? "BEARISH" : "NEUTRAL", text_color=emaBull ? #4ade80 : emaBear ? #f87171 : color.silver, text_size=size.tiny)
