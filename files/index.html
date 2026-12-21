@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICT Alchemist Ultra</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand">ICT Alchemist</strong>
+  <select id="symbol">
+    <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option>
+  </select>
+  <select id="tf">
+    <option>1m</option><option selected>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option>
+  </select>
+  <span id="price" class="price">-</span>
+  <span id="status" class="status off">offline</span>
+</header>
+<main class="layout">
+  <div id="chart"></div>
+  <aside class="panel">
+    <section>
+      <h2>Sinyal</h2>
+      <div id="signal" class="signal wait">Menunggu data</div>
+      <dl id="levels" class="levels"></dl>
+    </section>
+    <section>
+      <h2>Skor konfluensi</h2>
+      <div class="score"><span>Long</span><div class="meter"><i id="mLong" class="up"></i></div><b id="sLong">0</b></div>
+      <div class="score"><span>Short</span><div class="meter"><i id="mShort" class="down"></i></div><b id="sShort">0</b></div>
+      <ul id="checks" class="checks"></ul>
+    </section>
+    <section>
+      <h2>Tampilkan di chart</h2>
+      <label><input type="checkbox" id="tStruct" checked> BOS / CHoCH</label>
+      <label><input type="checkbox" id="tFvg" checked> Fair value gap</label>
+      <label><input type="checkbox" id="tOb" checked> Order block</label>
+      <label><input type="checkbox" id="tSweep" checked> Liquidity sweep</label>
+    </section>
+    <p class="note">Alat bantu analisis, bukan nasihat keuangan. Uji dulu di akun demo.</p>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="datafeed.js"></script>
+<script src="indicator.js"></script>
+<script src="chart.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
