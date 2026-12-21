@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "node server.js",
-    "web:sync": "node -e \"const fs=require('fs');fs.mkdirSync('www',{recursive:true});['index.html','styles.css','app.js','auth.js','chart.js','datafeed.js','pine-script.js','indicator.js','ai-ultra.js'].forEach(f=>fs.copyFileSync(f,'www/'+f));\""
+    "web:sync": "node -e \"const fs=require('fs');fs.mkdirSync('www',{recursive:true});['index.html','styles.css','app.js','auth.js','chart.js','datafeed.js','pine-script.js','indicator.js','ai-ultra.js'].forEach(f=>fs.copyFileSync(f,'www/'+f));\"",
     "android:init": "npm run web:sync && npx cap add android && npx cap sync android",
     "android:sync": "npm run web:sync && npx cap sync android"
   },
