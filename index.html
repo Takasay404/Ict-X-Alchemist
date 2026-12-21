@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ICT x Alchemist — Real-Time Indicator Chart</title>
-  <link rel="stylesheet" href="styles.css?v=20261221c" />
+  <link rel="stylesheet" href="styles.css?v=20261221d" />
 </head>
 <body>
   <!-- Login Gate (Supabase Auth — Akun dibuat manual oleh admin) -->
@@ -60,64 +60,19 @@
       <div class="control-group">
         <select id="symbolSelect" aria-label="Pilih Pair"></select>
         <select id="tfSelect" class="tf-select" aria-label="Pilih Timeframe"></select>
-        <button id="tvToggle" class="btn-chip tv-btn" title="Ganti ke grafik Live TradingView">TV Live</button>
-        <button id="mtfToggle" class="btn-chip mtf-btn" title="Mode Multi-Timeframe">MTF</button>
       </div>
     </header>
 
-    <!-- Clean Unified Mode Bar (ICT × Alchemist + Standalone FVG Toggle) -->
-    <nav class="layer-bar" id="layerBar">
-      <div class="preset-group" id="presetGroup">
-        <button class="preset-btn active" data-preset="all">ICT × Alchemist</button>
-        <button class="preset-btn" data-preset="clean">Polos</button>
-      </div>
-      <span class="layer-sep"></span>
-      <button class="layer-btn fvg-toggle-btn active" data-layer="fvg" id="fvgToggleBtn"><span class="swatch" style="background:#22c55e"></span>FVG</button>
-    </nav>
-
-    <!-- Main Content -->
+<!-- Main Content -->
     <main class="workspace">
       <!-- Chart Stage (Single or Side-by-Side MTF) -->
       <section class="chart-stage" id="chartStage">
-        <!-- Official TradingView Live Widget Pane -->
-        <div class="chart-pane tv-pane hidden" id="tvPane">
+        <!-- Official TradingView Live Real-Time Chart (Always On) -->
+        <div class="chart-pane tv-pane" id="tvPane">
           <div id="tvWidgetContainer" class="tv-widget-container"></div>
         </div>
-        <!-- HTF Secondary Pane (hidden unless MTF is ON) -->
-        <div class="chart-pane htf-pane hidden" id="htfPane">
-          <div class="ohlc-hud" id="htfHud">
-            <span class="pane-tag">HTF</span>
-            <select id="htfSelect" class="mini-select" aria-label="Timeframe HTF">
-              <option value="1d">D1</option>
-              <option value="4h">H4</option>
-              <option value="1h" selected>H1</option>
-            </select>
-            <span id="htfOHLC">O — H — L — C —</span>
-            <span id="htfBiasBadge" class="hud-session">—</span>
-          </div>
-          <div class="canvas-wrap" id="htfCanvasWrap">
-            <canvas id="htfCanvas"></canvas>
-          </div>
-        </div>
-
-        <!-- Primary / LTF Pane -->
-        <div class="chart-pane primary-pane" id="primaryPane">
-          <div class="ohlc-hud" id="ohlcHud">
-            <span id="hudSymbol">BTCUSDT</span>
-            <span id="hudOHLC">O — H — L — C —</span>
-            <span id="hudSession" class="hud-session">—</span>
-          </div>
-          <div class="chart-zoom-controls">
-            <button id="zoomInBtn" title="Zoom In (+)">+</button>
-            <button id="zoomOutBtn" title="Zoom Out (−)">−</button>
-          </div>
-          <div class="canvas-wrap" id="canvasWrap">
-            <canvas id="chartCanvas"></canvas>
-          </div>
-        </div>
       </section>
-
-      <!-- Right Sidebar: Storyline, Signal, Checklist, Risk Calc, Log -->
+<!-- Right Sidebar: Storyline, Signal, Checklist, Risk Calc, Log -->
       <aside class="sidebar">
         <!-- Signal Card (ICT x Alchemist Combined: BUY/SELL & Entry on Top, SL/TP1/TP2/TP3 Below) -->
         <div class="panel-card signal-card" id="signalCard">
@@ -230,21 +185,7 @@
           <button id="resetViewBtn" class="btn-chip settings-btn" title="Reset Zoom (R)">Reset Zoom</button>
         </div>
         <hr class="modal-sep" />
-        <div class="settings-section-title">Layer Grafik (ICT × Alchemist)</div>
-        <div class="settings-layers" id="settingsLayers">
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="alchemist" checked /> <span>Alchemist (QML / V-A / EG)</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="msnr" checked /> <span>MSNR Levels</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="fvg" checked /> <span>FVG + CE (50%)</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="ob" checked /> <span>Order Block (OB)</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="structure" checked /> <span>MSS / BOS</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="liquidity" checked /> <span>Liquidity (BSL/SSL)</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="sweeps" checked /> <span>Sweeps</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="pdZone" checked /> <span>P/D + OTE</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="killzones" checked /> <span>Killzones</span></label>
-          <label class="checkbox-row"><input type="checkbox" class="layer-toggle-chk" data-layer="setupBox" checked /> <span>Setup Box & Panah</span></label>
-        </div>
-        <hr class="modal-sep" />
-        <div class="settings-tuning">
+<div class="settings-tuning">
           <label>Swing Length <input type="number" id="swingLenInput" min="2" max="8" value="3" /></label>
           <label class="checkbox-row"><input type="checkbox" id="freshMsnrInput" /> <span>Fresh MSNR saja</span></label>
         </div>
@@ -346,11 +287,11 @@
     </div>
   </div>
 
-  <script src="indicator.js?v=20261221c"></script>
-  <script src="ai-ultra.js?v=20261221c"></script>
-  <script src="datafeed.js?v=20261221c"></script>
-  <script src="chart.js?v=20261221c"></script>
-  <script src="auth.js?v=20261221c"></script>
-  <script src="app.js?v=20261221c"></script>
+  <script src="indicator.js?v=20261221d"></script>
+  <script src="ai-ultra.js?v=20261221d"></script>
+  <script src="datafeed.js?v=20261221d"></script>
+  <script src="chart.js?v=20261221d"></script>
+  <script src="auth.js?v=20261221d"></script>
+  <script src="app.js?v=20261221d"></script>
 </body>
 </html>

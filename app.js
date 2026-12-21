@@ -123,18 +123,13 @@
   const eventLogs = [];
 
   // Initialize Primary Chart (LTF / Main) & Secondary Chart (HTF)
-  const chart = new ICTChart(
-    document.getElementById('chartCanvas'),
-    document.getElementById('canvasWrap'),
-    updateHud
-  );
-
-  const htfChart = new ICTChart(
-    document.getElementById('htfCanvas'),
-    document.getElementById('htfCanvasWrap'),
-    updateHtfHud
-  );
-  // Keep HTF view cleaner (hide setup box on HTF pane by default)
+  const noopChart = { timezone: 'WIB', setData() {}, setLayers() {}, setTimezone() {}, resetView() {}, zoom() {}, resize() {}, render() {} };
+  const chart = document.getElementById('chartCanvas')
+    ? new ICTChart(document.getElementById('chartCanvas'), document.getElementById('canvasWrap'), updateHud)
+    : noopChart;
+  const htfChart = document.getElementById('htfCanvas')
+    ? new ICTChart(document.getElementById('htfCanvas'), document.getElementById('htfCanvasWrap'), updateHtfHud)
+    : noopChart;
   htfChart.setLayers({ setupBox: false, sweeps: false });
 
   function fmt(p) {
@@ -416,7 +411,7 @@
   function updateMtfButtonText() {
     const hLabel = TIMEFRAMES.find((t) => t.id === htfTf)?.label || 'H1';
     const lLabel = TIMEFRAMES.find((t) => t.id === currentTf)?.label || 'M15';
-    mtfToggle.textContent = `MTF: ${hLabel}+${lLabel}`;
+    if (mtfToggle) mtfToggle.textContent = `MTF: ${hLabel}+${lLabel}`;
   }
 
   // Populate Pair Selector
@@ -498,11 +493,10 @@
   }
 
   function applyChartMode() {
-    tvToggle.classList.toggle('on', tvMode);
-    tvToggle.textContent = tvMode ? 'TV Live: ON' : 'TV Live';
-    tvPane.classList.toggle('hidden', !tvMode);
-    primaryPane.classList.toggle('hidden', tvMode);
-    htfPane.classList.toggle('hidden', tvMode || !mtfEnabled);
+    if (tvToggle) { tvToggle.classList.toggle('on', tvMode); tvToggle.textContent = tvMode ? 'TV Live: ON' : 'TV Live'; }
+    if (tvPane) tvPane.classList.toggle('hidden', !tvMode);
+    if (primaryPane) primaryPane.classList.toggle('hidden', tvMode);
+    if (htfPane) htfPane.classList.toggle('hidden', tvMode || !mtfEnabled);
     if (tvMode) {
       renderTradingViewWidget();
     } else {
@@ -513,14 +507,14 @@
     }
   }
 
-  tvToggle.addEventListener('click', () => {
+  if (tvToggle) tvToggle.addEventListener('click', () => {
     tvMode = !tvMode;
     applyChartMode();
     pushLog('signal', tvMode ? 'Mode Live TradingView aktif' : 'Mode ICT Canvas aktif');
   });
 
   // MTF Split Toggle
-  mtfToggle.addEventListener('click', () => {
+  if (mtfToggle) mtfToggle.addEventListener('click', () => {
     mtfEnabled = !mtfEnabled;
     mtfToggle.classList.toggle('on', mtfEnabled);
     htfPane.classList.toggle('hidden', !mtfEnabled);
@@ -537,7 +531,7 @@
     }
   });
 
-  htfSelect.addEventListener('change', () => {
+  if (htfSelect) htfSelect.addEventListener('change', () => {
     htfTf = htfSelect.value;
     updateMtfButtonText();
     if (mtfEnabled) htfFeed.connect(currentSymbol, htfTf);
@@ -632,7 +626,7 @@
     syncLayerControls({ [key]: val });
   }
 
-  layerBar.querySelectorAll('.layer-btn').forEach((btn) => {
+  if (layerBar) layerBar.querySelectorAll('.layer-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.layer;
       const next = !btn.classList.contains('active');
@@ -677,8 +671,8 @@
     chart.resetView();
     if (mtfEnabled) htfChart.resetView();
   });
-  zoomInBtn.addEventListener('click', () => chart.zoom(0.8));
-  zoomOutBtn.addEventListener('click', () => chart.zoom(1.25));
+  if (zoomInBtn) zoomInBtn.addEventListener('click', () => chart.zoom(0.8));
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => chart.zoom(1.25));
 
   // AI Ultra Cloud Modal & Ask Action
   function openAiModal() {

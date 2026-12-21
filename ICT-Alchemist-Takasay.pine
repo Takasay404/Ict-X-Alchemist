@@ -1,0 +1,118 @@
+//@version=5
+indicator("ICT x Alchemist — Takasay PRO", overlay=true, max_boxes_count=50, max_lines_count=50, max_labels_count=50)
+
+// ============================================================================
+// ICT x Alchemist (MSNR, QML, V/A-Shape, Engulfing, FVG, EMA 21/50, BUY/SELL)
+// Paste ke TradingView -> Pine Editor -> Tambahkan ke chart
+// ============================================================================
+swingLen   = input.int(3, "Swing Length", minval=2, maxval=10)
+showFVG    = input.bool(true, "Tampilkan FVG")
+showMSNR   = input.bool(true, "Tampilkan MSNR")
+showAlc    = input.bool(true, "Tampilkan Alchemist (QML / EG)")
+showEMA    = input.bool(true, "Tampilkan EMA 21 / 50")
+showTable  = input.bool(true, "Tampilkan Tabel Entry / SL / TP1-TP3")
+rr1        = input.float(2.0, "TP1 R:R", step=0.5)
+rr2        = input.float(3.0, "TP2 R:R", step=0.5)
+rr3        = input.float(4.5, "TP3 R:R", step=0.5)
+
+atr = ta.atr(14)
+ema21 = ta.ema(close, 21)
+ema50 = ta.ema(close, 50)
+plot(showEMA ? ema21 : na, "EMA 21", color=color.new(#38bdf8, 15), linewidth=1)
+plot(showEMA ? ema50 : na, "EMA 50", color=color.new(#a855f7, 15), linewidth=2)
+
+// Swings
+ph = ta.pivothigh(high, swingLen, swingLen)
+pl = ta.pivotlow(low, swingLen, swingLen)
+
+var float lastPH = na
+var float prevPH = na
+var float lastPL = na
+var float prevPL = na
+var int trend = 0
+
+if not na(ph)
+    prevPH := lastPH
+    lastPH := ph
+    if showMSNR
+        line.new(bar_index - swingLen, ph, bar_index + 18, ph, color=color.new(#f97316, 25), style=line.style_dashed)
+
+if not na(pl)
+    prevPL := lastPL
+    lastPL := pl
+    if showMSNR
+        line.new(bar_index - swingLen, pl, bar_index + 18, pl, color=color.new(#38bdf8, 25), style=line.style_dashed)
+
+if not na(lastPH) and ta.crossover(close, lastPH)
+    trend := 1
+if not na(lastPL) and ta.crossunder(close, lastPL)
+    trend := -1
+
+// Fair Value Gap (FVG)
+bullFVG = low > high[2] and (low - high[2]) > atr * 0.22
+bearFVG = high < low[2] and (low[2] - high) > atr * 0.22
+if showFVG and bullFVG
+    box.new(bar_index - 2, low, bar_index + 10, high[2], bgcolor=color.new(#22c55e, 82), border_color=color.new(#22c55e, 45))
+if showFVG and bearFVG
+    box.new(bar_index - 2, low[2], bar_index + 10, high, bgcolor=color.new(#ef4444, 82), border_color=color.new(#ef4444, 45))
+
+// Alchemist Engulfing (+EG / -EG)
+body = math.abs(close - open)
+bullEG = close[1] < open[1] and close > open and close >= open[1] and open <= close[1] and body >= atr * 0.6
+bearEG = close[1] > open[1] and close < open and close <= open[1] and open >= close[1] and body >= atr * 0.6
+plotshape(showAlc and bullEG, title="+EG", text="+EG", style=shape.labelup, location=location.belowbar, color=color.new(#22c55e, 15), textcolor=color.white, size=size.tiny)
+plotshape(showAlc and bearEG, title="-EG", text="-EG", style=shape.labeldown, location=location.abovebar, color=color.new(#ef4444, 15), textcolor=color.white, size=size.tiny)
+
+// QML Pattern Hint (Bearish: Higher High after Lower Low; Bullish: Lower Low after Higher High)
+bullQML = not na(prevPL) and not na(lastPL) and not na(prevPH) and not na(lastPH) and lastPH > prevPH and lastPL < prevPL
+bearQML = not na(prevPL) and not na(lastPL) and not na(prevPH) and not na(lastPH) and lastPL < prevPL and lastPH > prevPH
+
+// Confluence BUY / SELL Signal (ICT x Alchemist)
+emaBull = close > ema21 and ema21 > ema50
+emaBear = close < ema21 and ema21 < ema50
+buySignal  = (trend == 1 and bullEG and emaBull) or (bullFVG and emaBull and bullEG)
+sellSignal = (trend == -1 and bearEG and emaBear) or (bearFVG and emaBear and bearEG)
+
+plotshape(buySignal, title="BUY ICT x Alchemist", text="BUY", style=shape.labelup, location=location.belowbar, color=#16a34a, textcolor=color.white, size=size.small)
+plotshape(sellSignal, title="SELL ICT x Alchemist", text="SELL", style=shape.labeldown, location=location.abovebar, color=#dc2626, textcolor=color.white, size=size.small)
+
+// Dynamic Entry / SL / TP1 / TP2 / TP3 Table
+var string sigText = "WAIT"
+var float entryP = na
+var float slP = na
+var float tp1P = na
+var float tp2P = na
+var float tp3P = na
+
+if buySignal
+    sigText := "BUY"
+    entryP := close
+    slP := math.min(low, low[1]) - atr * 0.4
+    float risk = math.max(entryP - slP, atr * 0.5)
+    tp1P := entryP + risk * rr1
+    tp2P := entryP + risk * rr2
+    tp3P := entryP + risk * rr3
+else if sellSignal
+    sigText := "SELL"
+    entryP := close
+    slP := math.max(high, high[1]) + atr * 0.4
+    float risk = math.max(slP - entryP, atr * 0.5)
+    tp1P := entryP - risk * rr1
+    tp2P := entryP - risk * rr2
+    tp3P := entryP - risk * rr3
+
+var table panel = table.new(position.top_right, 2, 6, bgcolor=color.new(#050505, 10), border_width=1, border_color=color.new(#a855f7, 45))
+if showTable and barstate.islast
+    sigCol = sigText == "BUY" ? color.new(#16a34a, 0) : sigText == "SELL" ? color.new(#dc2626, 0) : color.new(#64748b, 0)
+    table.cell(panel, 0, 0, "ICT × ALCHEMIST", text_color=color.new(#e9d5ff, 0), text_size=size.small)
+    table.cell(panel, 1, 0, sigText, bgcolor=sigCol, text_color=color.white, text_size=size.small)
+    table.cell(panel, 0, 1, "ENTRY", text_color=color.silver, text_size=size.tiny)
+    table.cell(panel, 1, 1, na(entryP) ? "—" : str.tostring(entryP, format.mintick), text_color=color.white, text_size=size.tiny)
+    table.cell(panel, 0, 2, "SL", text_color=#fca5a5, text_size=size.tiny)
+    table.cell(panel, 1, 2, na(slP) ? "—" : str.tostring(slP, format.mintick), text_color=#fca5a5, text_size=size.tiny)
+    table.cell(panel, 0, 3, "TP1 (1:" + str.tostring(rr1) + ")", text_color=#86efac, text_size=size.tiny)
+    table.cell(panel, 1, 3, na(tp1P) ? "—" : str.tostring(tp1P, format.mintick), text_color=#86efac, text_size=size.tiny)
+    table.cell(panel, 0, 4, "TP2 (1:" + str.tostring(rr2) + ")", text_color=#86efac, text_size=size.tiny)
+    table.cell(panel, 1, 4, na(tp2P) ? "—" : str.tostring(tp2P, format.mintick), text_color=#86efac, text_size=size.tiny)
+    table.cell(panel, 0, 5, "TP3 (1:" + str.tostring(rr3) + ")", text_color=#4ade80, text_size=size.tiny)
+    table.cell(panel, 1, 5, na(tp3P) ? "—" : str.tostring(tp3P, format.mintick), text_color=#4ade80, text_size=size.tiny)
